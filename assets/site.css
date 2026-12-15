@@ -143,3 +143,21 @@ footer a:hover{color:#fff}
  .hero .logo-tile{width:96px;height:96px;border-radius:22px}
  .lead{font-size:17px}
 }
+
+/* quote form */
+.form-split{align-items:start}
+.form{background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px;box-shadow:0 16px 40px rgba(18,20,23,.06)}
+.form label{display:block;font-weight:600;font-size:14.5px;margin:0 0 18px}
+.form label i{color:var(--acc);font-style:normal}
+.form label span{font-weight:400;color:#7a7e84}
+.form input,.form textarea,.form select{display:block;width:100%;box-sizing:border-box;margin-top:7px;font:inherit;font-weight:400;font-size:15.5px;padding:11px 13px;border:1.5px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+.form input:focus,.form textarea:focus,.form select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,90,31,.15)}
+.form textarea{resize:vertical}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form .btn{width:100%;justify-content:center;cursor:pointer;font-family:inherit}
+.hp{position:absolute;left:-9999px}
+@media(max-width:640px){.form .row2{grid-template-columns:1fr;gap:0}.form{padding:22px}}
+.form .msg{margin:14px 0 0;padding:12px 14px;border-radius:9px;font-size:15px}
+.form .msg.ok{background:#ecf8f0;color:#1e6b4a;border:1px solid #bfe5cf}
+.form .msg.err{background:#fff1ea;color:#a33a10;border:1px solid #ffd2bf}
+.form button:disabled{opacity:.7;cursor:wait}

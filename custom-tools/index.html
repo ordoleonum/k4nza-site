@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custom tools | K4NZA builds add-ons, automations and integrations</title>
+<meta name="description" content="Need a custom add-on, automation, integration or small app for your business? Tell K4NZA what you need and get a fixed quote.">
+<link rel="canonical" href="https://www.k4nza.com/custom-tools/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="K4NZA">
+<meta property="og:title" content="Custom tools | K4NZA builds add-ons, automations and integrations"><meta property="og:description" content="Need a custom add-on, automation, integration or small app for your business? Tell K4NZA what you need and get a fixed quote.">
+<meta property="og:url" content="https://www.k4nza.com/custom-tools/"><meta property="og:image" content="https://www.k4nza.com/assets/img/og-home.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://www.k4nza.com/assets/img/og-home.png">
+<link rel="icon" href="/assets/img/k4nza-favicon.png" type="image/png">
+<link rel="stylesheet" href="/assets/site.css?v=0f6ce201">
+</head><body>
+<header class="top"><div class="wrap"><a class="logo" href="/"><img src="/assets/img/k4nza-logo-dark.png" alt="K4NZA"></a><nav><a href="/" class=on>Home</a><a href="/tallyline/">Tallyline</a><a href="/adsb-feeder/">ADS-B Feeder</a><a href="/dna-decrypt/">DNA Decrypt</a></nav></div></header>
+<main>
+
+<section class="band dark"><div class="wrap">
+<span class="badge">Custom tools</span>
+<h1>Need a custom tool?</h1>
+<p class="lead">If a spreadsheet, a copy-paste routine or a missing connection between two apps is eating your week, tell us about it. We'll reply with questions, an honest estimate, or a pointer to something that already exists.</p>
+</div></section>
+
+<section class="band"><div class="wrap split form-split">
+<div>
+<h2>What we build</h2>
+<ul class="list">
+<li><b>Add-ons</b> that extend the apps you already use.</li>
+<li><b>Automations</b> that replace a manual daily or weekly routine.</li>
+<li><b>Integrations</b> that connect your apps so data moves on its own.</li>
+<li><b>Small apps</b> for one specific job, on the web or your computer.</li>
+</ul>
+<h3 style="margin-top:34px">How it works</h3>
+<p class="muted">1. Send the form. 2. We reply within 2 business days, usually with a few questions. 3. You get a fixed quote before any work starts. No obligation.</p>
+</div>
+<form class="form" method="POST" action="https://api.web3forms.com/submit" id="quote">
+<input type="hidden" name="access_key" value="abd496d2-440b-4f25-8230-fb1503119c69">
+<input type="hidden" name="subject" value="New custom tool request (k4nza.com)">
+<input type="hidden" name="from_name" value="k4nza.com Custom tools">
+<div class="row2">
+<label>Name <i>*</i><input name="name" required autocomplete="name"></label>
+<label>Email <i>*</i><input name="email" type="email" required autocomplete="email"></label>
+</div>
+<div class="row2">
+<label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+<label>Business <span>(optional)</span><input name="business" autocomplete="organization"></label>
+</div>
+<label>What should the tool do? <i>*</i><textarea name="needs" rows="6" required placeholder="The problem, what you do by hand today, and what a good result looks like."></textarea></label>
+<label>Apps and tools you use now <span>(optional)</span><input name="current_tools" placeholder="e.g. Square, QuickBooks, Shopify, Excel"></label>
+<div class="row2">
+<label>Timeline<select name="timeline"><option value="">Choose one</option><option>As soon as possible</option><option>Within a month</option><option>1 to 3 months</option><option>Just exploring</option></select></label>
+<label>Budget<select name="budget"><option value="">Choose one</option><option>Under $500</option><option>$500 to $2,000</option><option>$2,000 to $5,000</option><option>Over $5,000</option><option>Not sure yet</option></select></label>
+</div>
+<input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit">Send request</button>
+<p class="msg" id="quote-msg" role="status" hidden></p>
+<p class="fine" style="margin-top:14px">We use what you send only to reply to you about this request. See <a href="/privacy/">site privacy</a>. Prefer email? <a href="mailto:support@k4nza.com">support@k4nza.com</a>.</p>
+</form>
+</div></section>
+<script>
+document.getElementById("quote").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelector("button"), m = document.getElementById("quote-msg");
+  b.disabled = true; b.textContent = "Sending..."; m.hidden = true;
+  try {
+    const r = await fetch(f.action, {method: "POST", headers: {Accept: "application/json"}, body: new FormData(f)});
+    const j = await r.json();
+    if (!j.success) throw 0;
+    f.reset(); m.className = "msg ok"; m.textContent = "Thanks! Your request is in. We'll reply within 2 business days.";
+  } catch (_) {
+    m.className = "msg err"; m.innerHTML = 'Something went wrong. Please email <a href="mailto:support@k4nza.com">support@k4nza.com</a> instead.';
+  }
+  m.hidden = false; b.disabled = false; b.textContent = "Send request";
+});
+</script>
+
+</main>
+<footer><div class="wrap"><span>&copy; 2026 Hill Family Ventures LLC</span><span><a href="/privacy/">Site privacy</a> &nbsp;&middot;&nbsp; <a href="mailto:support@k4nza.com">support@k4nza.com</a></span></div></footer>
+</body></html>
