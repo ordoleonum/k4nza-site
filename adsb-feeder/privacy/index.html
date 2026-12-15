@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADS-B Feeder Privacy</title>
+<meta name="description" content="What data the K4NZA ADS-B Feeder sends, and to whom.">
+<link rel="icon" href="/assets/img/k4nza-favicon.png" type="image/png">
+<link rel="stylesheet" href="/assets/site.css">
+</head><body>
+<header class="top"><div class="wrap"><a class="logo" href="/"><img src="/assets/img/k4nza-logo-dark.png" alt="K4NZA"></a><nav><a href="/">Home</a><a href="/tallyline/">Tallyline</a><a href="/adsb-feeder/" class=on>ADS-B Feeder</a><a href="/dna-decrypt/">DNA Decrypt</a></nav></div></header>
+<main>
+<article class="legal"><p class="crumb"><a href="/adsb-feeder/">&larr; ADS-B Feeder</a></p>
+<h1>ADS-B Feeder Privacy</h1>
+<p>Effective: December 15, 2026</p>
+
+<p>The K4NZA ADS-B Feeder is a free Raspberry Pi image published by Hill Family Ventures LLC, a Kansas limited liability company. It runs on your own hardware. This page explains where its data goes.</p>
+<h2>We don't receive your data</h2>
+<p>K4NZA does not run a server for the feeder and receives no data from your station. There is no account, no analytics and no tracking built in.</p>
+<h2>What stays on your Pi</h2>
+<p>Your settings, your station's name and location, and the flight history it records are stored on your Pi's SD card.</p>
+<h2>What leaves your Pi, and only because you set it up</h2>
+<ul>
+<li><b>Flight-tracking sites you choose.</b> During setup you pick which sites to feed. Each one receives the aircraft your radio hears and, for MLAT, your station's location. Each site has its own privacy policy, linked from the feeder's setup page.</li>
+<li><b>adsb.im lookups.</b> To suggest your closest airport and the best radio frequencies, the feeder sends your station's latitude and longitude to the adsb.im service. adsb.im is run by a third party, not K4NZA.</li>
+<li><b>Updates from GitHub.</b> The feeder checks GitHub for new releases and downloads them from there. GitHub sees your IP address when it does.</li>
+<li><b>Aircraft details and photos.</b> To show photos and details of aircraft, the feeder looks up aircraft registrations on public aircraft-data and photo sites.</li>
+<li><b>Backups, if you turn them on.</b> Nightly backups go only to the Synology or SMB share you choose.</li>
+<li><b>Remote access, if you turn it on.</b> Optional add-ons such as Tailscale connect through those services under their own terms.</li>
+</ul>
+<h2>Your choices</h2>
+<p>You can turn off any feed site, backup or add-on at any time from the feeder's pages. Taking the station offline stops all of the above.</p>
+<h2>Contact</h2>
+<p><a href="mailto:support@k4nza.com">support@k4nza.com</a> or <a href="https://github.com/ordoleonum/adsb-feeder-k4nza-public/issues">GitHub issues</a>.</p>
+
+</article>
+</main>
+<footer><div class="wrap"><span>&copy; 2026 Hill Family Ventures LLC, Kansas, USA</span><span><a href="/adsb-feeder/privacy/">ADS-B Feeder privacy</a> &nbsp;&middot;&nbsp; <a href="/adsb-feeder/license/">License</a> &nbsp;&middot;&nbsp; <a href="/privacy/">Site privacy</a> &nbsp;&middot;&nbsp; <a href="mailto:support@k4nza.com">support@k4nza.com</a></span></div></footer>
+</body></html>
