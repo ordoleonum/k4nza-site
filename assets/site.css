@@ -79,7 +79,7 @@ h3{font-size:18px;margin:0 0 6px;font-weight:700}
 .card:hover .more{color:var(--acc)}
 
 .group{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.cols+.group{margin-top:64px}
+.cols+.group{margin-top:88px}
 .card h3 .build{display:inline-block;vertical-align:middle;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);background:#fff1ea;border:1px solid #ffd2bf;border-radius:99px;padding:3px 9px;margin-left:6px}
 
 /* features */
