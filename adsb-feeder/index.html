@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K4NZA ADS-B Feeder | Free Raspberry Pi image for plane spotters</title>
+<meta name="description" content="The K4NZA build of the adsb.im feeder: a free Raspberry Pi image with a live map, full flight history, nightly backups and a dashboard you can read at a glance.">
+<link rel="icon" href="/assets/img/k4nza-favicon.png" type="image/png">
+<link rel="stylesheet" href="/assets/site.css">
+</head><body>
+<header class="top"><div class="wrap"><a class="logo" href="/"><img src="/assets/img/k4nza-logo-dark.png" alt="K4NZA"></a><nav><a href="/">Home</a><a href="/tallyline/">Tallyline</a><a href="/adsb-feeder/" class=on>ADS-B Feeder</a><a href="/dna-decrypt/">DNA Decrypt</a></nav></div></header>
+<main>
+
+<section class="band dark"><div class="wrap hero">
+<div>
+<span class="badge">K4NZA build &middot; not the stock adsb.im image</span>
+<h1>A plane-spotting station you can leave alone for months.</h1>
+<p class="lead">The K4NZA ADS-B Feeder is my own build of the adsb.im feeder for Raspberry Pi. Add a cheap USB radio and it tracks the aircraft overhead, feeds the flight-tracking sites you choose, and keeps a searchable history of everything it hears.</p>
+<div class="btns"><a class="btn" href="https://github.com/ordoleonum/adsb-feeder-k4nza-public/releases/latest">Download free</a><a class="btn kofi" href="https://ko-fi.com/ordoleonum">&#9749; Support on Ko-fi</a></div>
+<p class="note">Free and open source (GPL-3.0). Built and maintained in my spare time; Ko-fi tips keep it going.</p>
+</div>
+<div class="art"><img class="logo-tile" src="/assets/img/adsb-logo.png" alt="K4NZA ADS-B Feeder"></div>
+</div></section>
+
+<section class="band"><div class="wrap split">
+<div><h2>A dashboard, not a status page</h2>
+<p class="muted">Open the feeder and it tells you what's happening in one sentence: "Currently tracking 42 aircraft, 1,604 since midnight." Below that: the farthest aircraft today, the closest right now, today's highlights with photos, and station health in plain English. It works just as well on your phone.</p></div>
+<img class="shot flat" src="/assets/img/adsb-screenshot-dashboard.png" alt="The K4NZA feeder dashboard on a laptop and a phone">
+</div></section>
+
+<section class="band soft"><div class="wrap">
+<h2>What's different in the K4NZA build</h2>
+<div class="cols feat"><div><img src="/assets/img/adsb-icon-search.png" alt=""><h3>Full history</h3><p>Search every aircraft you've ever heard by registration, callsign, type or operator, with photos and a replay of each visit.</p></div><div><img src="/assets/img/adsb-icon-grid.png" alt=""><h3>Notable events</h3><p>A new range record, your busiest day, an airline or country you've never seen. Every first is logged.</p></div><div><img src="/assets/img/adsb-icon-map.png" alt=""><h3>Live map</h3><p>Light or dark, buttons with words, and replay links that follow the aircraft.</p></div><div><img src="/assets/img/adsb-icon-undo.png" alt=""><h3>Undo updates</h3><p>Feeder and Raspberry Pi OS updates from one page. Go back reinstalls the previous version.</p></div><div><img src="/assets/img/adsb-icon-backup.png" alt=""><h3>Nightly backups</h3><p>Settings, graphs and your whole flight history, saved every night to a Synology or any SMB share.</p></div><div><img src="/assets/img/adsb-icon-sd.png" alt=""><h3>Kind to SD cards</h3><p>Logs in memory and batched database writes, so it runs 24/7 and your card lasts longer.</p></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<img class="shot flat" src="/assets/img/adsb-screenshot-map.png" alt="The live map with aircraft around the station">
+<p class="muted small center" style="margin-top:14px">The live map, with your station's range ring and the aircraft list.</p>
+</div></section>
+
+<section class="band accent center"><div class="wrap" style="max-width:760px">
+<h2>Free to download. Fueled by coffee.</h2>
+<p style="font-size:18px;margin:0 0 28px">No ads, no accounts, no paid tier. If your station has given you a few good evenings of plane spotting, a coffee on Ko-fi is the best way to say thanks and keep the updates coming.</p>
+<div class="btns"><a class="btn white" href="https://ko-fi.com/ordoleonum">&#9749; Buy me a coffee on Ko-fi</a></div>
+</div></section>
+
+<section class="band"><div class="wrap split flip">
+<div><h2>What you need</h2>
+<ul class="list">
+<li>A Raspberry Pi 3, 4 or 5 (64-bit). A Pi 4 or 5 is recommended.</li>
+<li>The official power supply for your Pi. Cheap chargers cause most strange problems.</li>
+<li>A USB radio (RTL-SDR) and a 1090 MHz antenna. A filter and an antenna up high make the biggest difference.</li>
+<li>A microSD card, 16 GB or more, from a good brand.</li>
+</ul></div>
+<img class="shot flat" src="/assets/img/adsb-screenshot-history.png" alt="The SkyStats report and the updates page">
+</div></section>
+
+<section class="band soft"><div class="wrap">
+<h2>How it works</h2>
+<div class="cols pr"><div><div class="num">1</div><h3>Write the card</h3><p>Download the image from GitHub and write it to a microSD card with Raspberry Pi Imager (Choose OS &gt; Use custom).</p></div><div><div class="num">2</div><h3>Boot the Pi</h3><p>Plug in the radio and power. The first start takes 5 to 10 minutes.</p></div><div><div class="num">3</div><h3>Start feeding</h3><p>Open adsb-feeder.local, enter your station name and location, and pick the sites to share with.</p></div></div>
+<p class="muted" style="margin-top:28px">Full steps, including WiFi setup, NAS backups and updates, are in the <a class="textlink" href="https://github.com/ordoleonum/adsb-feeder-k4nza-public#readme">install guide on GitHub</a>.</p>
+</div></section>
+
+<section class="band"><div class="wrap" style="max-width:820px">
+<h2>Questions</h2>
+<div class="faq"><details><summary>Is it really free?</summary><p>Yes. The image is free and open source (GPL-3.0). Ko-fi tips are optional and unlock nothing.</p></details><details><summary>Is this the official adsb.im image?</summary><p>No. It's my own K4NZA build on top of Dirk Hohndel's adsb.im feeder (v3.0.15), with SkyStats and a redesigned dashboard added. It isn't made or supported by adsb.im, so please report problems <a href="https://github.com/ordoleonum/adsb-feeder-k4nza-public/issues">on GitHub</a>, not in the adsb.im or SkyStats channels.</p></details><details><summary>What hardware do I need?</summary><p>A Raspberry Pi 3, 4 or 5 (64-bit; a 4 or 5 is best), its official power supply, an RTL-SDR USB radio with a 1090 MHz antenna, and a 16 GB or larger microSD card.</p></details><details><summary>Which sites can I feed?</summary><p>The same ones as adsb.im. You pick them during setup and can change them any time.</p></details><details><summary>Will it wear out my SD card?</summary><p>It's built to run 24/7: logs stay in memory and database writes are batched.</p></details><details><summary>I need help.</summary><p>Open an issue <a href="https://github.com/ordoleonum/adsb-feeder-k4nza-public/issues">on GitHub</a> or email <a href="mailto:support@k4nza.com">support@k4nza.com</a>.</p></details></div>
+</div></section>
+
+<section class="band dark center"><div class="wrap" style="max-width:720px">
+<h2>Enjoying your station?</h2>
+<p class="lead" style="margin-left:auto;margin-right:auto">Every coffee goes into more test hardware and more evenings of fixes.</p>
+<div class="btns"><a class="btn kofi" href="https://ko-fi.com/ordoleonum">&#9749; Support on Ko-fi</a><a class="btn ghost" href="https://github.com/ordoleonum/adsb-feeder-k4nza-public/releases/latest">Download free</a></div>
+<p class="note">Unofficial build: not made or supported by adsb.im, Dirk Hohndel or the SkyStats authors. Built on the open-source adsb.im feeder image (GPL-3.0). Raspberry Pi is a trademark of Raspberry Pi Ltd.</p>
+</div></section>
+
+</main>
+<footer><div class="wrap"><span>&copy; 2026 Hill Family Ventures LLC, Kansas, USA</span><span><a href="/tallyline/privacy/">Privacy</a> &nbsp;&middot;&nbsp; <a href="/tallyline/terms/">Terms</a> &nbsp;&middot;&nbsp; <a href="mailto:support@k4nza.com">support@k4nza.com</a></span></div></footer>
+</body></html>
