@@ -3,6 +3,7 @@
   var K = window.K4A, CFG = window.K4A_CONFIG || {}, esc = K.esc;
   function $(id) { return document.getElementById(id); }
   function say(el, msg, bad) { el.textContent = msg; el.className = "status" + (bad ? " err" : ""); }
+  function demoTok() { try { var t = JSON.parse(localStorage.getItem("k4a:demo") || "null"); return t && t.e > Date.now() ? t : null; } catch (_) { return null; } }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
   function refFor(host) { return K.bare(host).replace(/[^a-z0-9.-]/g, "").replace(/\./g, "_"); }
 
@@ -40,9 +41,10 @@
       var url;
       try { url = K.normUrl(input.value); } catch (_) { say(st, "That doesn't look like a web address. Try something like www.yourtown.gov.", true); input.focus(); return; }
       btn.disabled = true; btn.textContent = "Scanning...";
-      say(st, tsTick ? TICK : "Scanning " + url + ". This usually takes 5 to 20 seconds.");
+      var dt = demoTok();
+      say(st, tsTick && !dt ? TICK : "Scanning " + url + ". This usually takes 5 to 20 seconds.");
       out.className = "results"; out.innerHTML = "";
-      tsToken().then(function (ts) { say(st, "Scanning " + url + ". This usually takes 5 to 20 seconds."); return ts; }).then(function (ts) { return K.scanPage(url, null, ts); }).then(function (r) {
+      (dt ? Promise.resolve("") : tsToken()).then(function (ts) { say(st, "Scanning " + url + ". This usually takes 5 to 20 seconds."); return ts; }).then(function (ts) { return K.scanPage(url, dt ? dt.token : null, ts); }).then(function (r) {
         if (r.notHtml) throw new Error("That address is a file (" + r.notHtml + "), not a web page. Enter a page address instead.");
         renderFree(r, out, url);
         say(st, "Scan finished.");
@@ -110,6 +112,7 @@
   }
 
   function start() {
+    if (new URLSearchParams(location.search).has("demo")) { demo(); return; }
     if (!sid) { lostLink(); return; }
     if (!K.API) { say(st2, "The scanner isn't switched on yet. Please check back soon.", true); return; }
     verify().then(onInfo).catch(function (e) { say(st2, e.message, true); });
@@ -142,6 +145,38 @@
       $("run").addEventListener("click", run);
       if (!saved) run();
     }
+  }
+
+  // Owner demo mode (/accessibility/report/?demo): full report on any site, unlocked by the owner's key.
+  function demo() {
+    var t = demoTok();
+    if (t) return demoSite(t);
+    head.innerHTML = '<p class="eyebrow">Demo mode</p><h1>Owner demo</h1><p class="muted">Enter your owner demo key. It turns on full reports for any site in this browser for 30 days.</p>' +
+      '<form class="scanbox" id="demo-form"><label><span class="vh">Owner demo key</span><input id="demo-in" type="password" autocomplete="off" required placeholder="Owner demo key"></label><button class="btn" type="submit">Turn on demo mode</button></form>';
+    $("demo-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      say(st2, "Checking...");
+      fetch(K.API + "/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: $("demo-in").value.trim() }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "That key didn't work."); return j; }); })
+        .then(function (j) { var t = { token: j.token, e: j.expires }; localStorage.setItem("k4a:demo", JSON.stringify(t)); say(st2, ""); demoSite(t); }, function (er) { say(st2, er.message, true); });
+    });
+  }
+  function demoSite(t) {
+    head.innerHTML = '<p class="eyebrow">Demo mode <span class="imp review">on until ' + esc(new Date(t.e).toLocaleDateString()) + '</span></p><h2 id="demo-h">Full report demo</h2>' +
+      '<form class="scanbox noprint" id="dsite"><label><span class="vh">Website address</span><input id="dsite-in" type="text" inputmode="url" placeholder="www.anytown.gov" required></label><button class="btn" type="submit">Scan this site</button></form>' +
+      '<div class="toolbar noprint"><button class="btn line" id="run" type="button" hidden>Run a new scan</button><button class="btn line" id="demo-off" type="button">Turn off demo mode</button></div>';
+    $("demo-off").onclick = function () { localStorage.removeItem("k4a:demo"); location.href = "/accessibility/"; };
+    $("run").addEventListener("click", run);
+    $("dsite").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var site; try { site = K.bare(new URL(K.normUrl($("dsite-in").value)).hostname); } catch (_) { say(st2, "That doesn't look like a web address.", true); return; }
+      info = { kind: "report", site: site, token: t.token, max_pages: 50, active: true };
+      store = "k4a:demo:" + site;
+      $("demo-h").textContent = site; $("run").hidden = false; body.innerHTML = "";
+      var saved = load();
+      if (saved) { render(saved.result, saved.at, saved.prev); say(st2, "Showing your last demo scan of " + site + ". Run a new scan to refresh it."); }
+      else run();
+    });
   }
 
   function lostLink() {
