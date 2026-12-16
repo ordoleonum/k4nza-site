@@ -6,7 +6,7 @@
 <url><loc>https://www.k4nza.com/tallyline/terms/</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
 <url><loc>https://www.k4nza.com/adsb-feeder/</loc><lastmod>2026-12-16</lastmod><priority>0.9</priority></url>
 <url><loc>https://www.k4nza.com/dna-decrypt/</loc><lastmod>2026-12-16</lastmod><priority>0.9</priority></url>
-<url><loc>https://www.k4nza.com/custom-tools/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+<url><loc>https://www.k4nza.com/custom-tools/</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>
 <url><loc>https://www.k4nza.com/privacy/</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
 <url><loc>https://www.k4nza.com/adsb-feeder/privacy/</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
 <url><loc>https://www.k4nza.com/adsb-feeder/license/</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
@@ -25,4 +25,9 @@
 <url><loc>https://www.k4nza.com/accessibility/fire-districts/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
 <url><loc>https://www.k4nza.com/accessibility/water-districts/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
 <url><loc>https://www.k4nza.com/accessibility/library-districts/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+<url><loc>https://www.k4nza.com/custom-tools/google-sheets-automation/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+<url><loc>https://www.k4nza.com/custom-tools/square-integrations/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+<url><loc>https://www.k4nza.com/custom-tools/spreadsheet-to-app/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+<url><loc>https://www.k4nza.com/adsb-feeder/raspberry-pi-ads-b-receiver/</loc><lastmod>2026-12-16</lastmod><priority>0.6</priority></url>
+<url><loc>https://www.k4nza.com/dna-decrypt/download-raw-dna-data/</loc><lastmod>2026-12-16</lastmod><priority>0.6</priority></url>
 </urlset>
