@@ -162,3 +162,4 @@ footer a:hover{color:#fff}
 .form .msg.err{background:#fff1ea;color:#a33a10;border:1px solid #ffd2bf}
 .form button:disabled{opacity:.7;cursor:wait}
 @media(max-width:640px){.top .wrap{height:auto;min-height:66px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap;row-gap:8px}.top nav{flex-wrap:wrap;gap:6px 16px}}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:#121417;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none}.skip:focus{top:12px}main:focus{outline:none}

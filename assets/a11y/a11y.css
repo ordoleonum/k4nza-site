@@ -72,3 +72,4 @@ table.t th{background:var(--soft)}
  body{font-size:12px}
 }
 .imp.review{background:#1d4ed8}.rule.review{border-left:4px solid #1d4ed8}
+.gallery{align-items:start;row-gap:48px}.gallery figure{margin:0}.gallery figcaption{font-size:15px;color:var(--mut);margin-top:14px}img.shot{max-width:100%;height:auto;display:block}
