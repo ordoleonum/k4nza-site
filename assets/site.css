@@ -1,6 +1,6 @@
-/* k4nza.com shared styles. Accent #FF5A1F, ink #121417, soft #F3F2EE, Inter. */
+/* k4nza.com shared styles. Brand orange #FF5A1F (--acc-b, decoration only); --acc #C2410C is the text/button shade that passes WCAG AA on white. ink #121417, soft #F3F2EE, Inter. */
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-:root{--acc:#ff5a1f;--acc-d:#e94a12;--ink:#121417;--soft:#f3f2ee;--mut:#4a4e54;--line:#e1e3e6;--max:1120px}
+:root{--acc:#c2410c;--acc-d:#9a3412;--acc-b:#ff5a1f;--ink:#121417;--soft:#f3f2ee;--mut:#4a4e54;--line:#e1e3e6;--max:1120px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:#fff;color:var(--ink);font:16.5px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -30,7 +30,7 @@ h1{font-size:clamp(34px,5vw,56px);line-height:1.05;letter-spacing:-.03em;margin:
 h2{font-size:clamp(26px,3.2vw,34px);line-height:1.15;letter-spacing:-.02em;margin:0 0 28px;font-weight:800}
 h3{font-size:18px;margin:0 0 6px;font-weight:700}
 .lead{font-size:19px;color:#c9ccd1;max-width:620px;margin:0 0 30px}
-.band:not(.dark) .lead{color:var(--mut)}
+.band:not(.dark) .lead,.legal .lead{color:var(--mut)}
 .muted{color:var(--mut)}
 .dark .muted{color:#a3a7ad}
 .small{font-size:14px}
@@ -48,10 +48,10 @@ h3{font-size:18px;margin:0 0 6px;font-weight:700}
 .btn.line:hover{background:rgba(0,0,0,.04)}
 .btn.white{background:#fff;color:var(--acc);border-color:#fff}
 .btn.white:hover{background:#fff4ee}
-.btn.kofi{background:#29abe0;border-color:#29abe0}
-.btn.kofi:hover{background:#1e93c4;border-color:#1e93c4}
+.btn.kofi{background:#0b6f9e;border-color:#0b6f9e}
+.btn.kofi:hover{background:#085a80;border-color:#085a80}
 .textlink{color:#ffb08f;font-weight:600}
-.band:not(.dark) .textlink{color:var(--acc)}
+.band:not(.dark) .textlink,.legal .textlink{color:var(--acc)}
 
 /* hero */
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
@@ -114,7 +114,7 @@ h3{font-size:18px;margin:0 0 6px;font-weight:700}
 .faq summary:after{content:"+";position:absolute;right:4px;top:10px;font-size:26px;color:var(--acc);font-weight:400}
 .faq details[open] summary:after{content:"\2212"}
 .faq details p{margin:0 0 18px;color:var(--mut)}
-.fine{font-size:13.5px;color:#7a7e84;margin-top:30px}
+.fine{font-size:13.5px;color:#5f6368;margin-top:30px}
 
 /* legal */
 .legal{max-width:760px;padding:64px 24px 80px;margin:0 auto}
@@ -149,7 +149,7 @@ footer a:hover{color:#fff}
 .form{background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px;box-shadow:0 16px 40px rgba(18,20,23,.06)}
 .form label{display:block;font-weight:600;font-size:14.5px;margin:0 0 18px}
 .form label i{color:var(--acc);font-style:normal}
-.form label span{font-weight:400;color:#7a7e84}
+.form label span{font-weight:400;color:#5f6368}
 .form input,.form textarea,.form select{display:block;width:100%;box-sizing:border-box;margin-top:7px;font:inherit;font-weight:400;font-size:15.5px;padding:11px 13px;border:1.5px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
 .form input:focus,.form textarea:focus,.form select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,90,31,.15)}
 .form textarea{resize:vertical}
