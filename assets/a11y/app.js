@@ -13,12 +13,13 @@
     var q = new URLSearchParams(location.search).get("url");
     if (q) input.value = q;
     // Cloudflare Turnstile bot check (only shows a box if Cloudflare wants a click).
-    var tsId = null;
+    var tsId = null, tsTick = false, TICK = "Tick \"Verify you are human\" below to start your scan.";
     window.k4aTs = function () {
       if (CFG.turnstile && window.turnstile && tsId === null)
         tsId = window.turnstile.render("#scan-ts", {
           sitekey: CFG.turnstile, appearance: "interaction-only", size: "flexible", action: "free-scan",
-          "before-interactive-callback": function () { say(st, "Tick \"Verify you are human\" below to start your scan."); },
+          "before-interactive-callback": function () { tsTick = true; if (btn.disabled) say(st, TICK); },
+          "after-interactive-callback": function () { tsTick = false; },
         });
     };
     if (window.turnstile) window.k4aTs();
@@ -39,9 +40,9 @@
       var url;
       try { url = K.normUrl(input.value); } catch (_) { say(st, "That doesn't look like a web address. Try something like www.yourtown.gov.", true); input.focus(); return; }
       btn.disabled = true; btn.textContent = "Scanning...";
-      say(st, "Scanning " + url + ". This usually takes 5 to 20 seconds.");
+      say(st, tsTick ? TICK : "Scanning " + url + ". This usually takes 5 to 20 seconds.");
       out.className = "results"; out.innerHTML = "";
-      tsToken().then(function (ts) { return K.scanPage(url, null, ts); }).then(function (r) {
+      tsToken().then(function (ts) { say(st, "Scanning " + url + ". This usually takes 5 to 20 seconds."); return ts; }).then(function (ts) { return K.scanPage(url, null, ts); }).then(function (r) {
         if (r.notHtml) throw new Error("That address is a file (" + r.notHtml + "), not a web page. Enter a page address instead.");
         renderFree(r, out);
         say(st, "Scan finished.");
