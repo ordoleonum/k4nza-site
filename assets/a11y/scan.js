@@ -68,7 +68,7 @@
   function scanHtml(page) {
     return new Promise(function (resolve, reject) {
       var nonce = Math.random().toString(36).slice(2);
-      var inject = '<script src="' + ASSETS + 'axe.min.js"></script><script src="' + ASSETS + 'runner.js" data-nonce="' + nonce + '"></script>';
+      var inject = '<script src="' + ASSETS + 'axe.min.js"></script><script src="' + ASSETS + 'checks.js"></script><script src="' + ASSETS + 'runner.js" data-nonce="' + nonce + '"></script>';
       var base = '<base href="' + esc(page.url) + '">';
       var html = page.html;
       if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + base; });
@@ -115,7 +115,7 @@
   function crawl(start, token, max, onProgress) {
     start = normUrl(start);
     var host = bare(new URL(start).hostname);
-    var hi = [start], lo = [], seen = {}, keys = {}, pages = [], docs = {}, errors = [];
+    var hi = [start], lo = [], seen = {}, keys = {}, pages = [], docs = {}, errors = [], from = "";
     seen[start] = 1; keys[pageKey(start)] = 1;
     function add(l) {
       if (seen[l] || Object.keys(seen).length >= 400) return;
@@ -126,12 +126,14 @@
       (LOW.test(new URL(l).pathname + new URL(l).search) ? lo : hi).push(l);
     }
     function next() {
-      if ((!hi.length && !lo.length) || pages.length >= max) return Promise.resolve({ pages: pages, docs: Object.keys(docs).map(function (k) { return docs[k]; }), errors: errors });
+      if ((!hi.length && !lo.length) || pages.length >= max) return Promise.resolve({ pages: pages, docs: Object.keys(docs).map(function (k) { return docs[k]; }), errors: errors, host: host, redirectedFrom: from });
       var url = hi.length ? hi.shift() : lo.shift();
       onProgress && onProgress(pages.length, Math.min(max, pages.length + hi.length + lo.length + 1), url);
       return scanPage(url, token).then(function (r) {
         if (r.notHtml) return;
         pages.push(r);
+        // The site redirects to another address (e.g. jocofd1.org -> www.jccfd1.org): crawl the final site.
+        try { var fh = bare(new URL(r.url).hostname); if (pages.length === 1 && fh !== host) { from = host; host = fh; } } catch (e) {}
         (r.docs || []).forEach(function (d) { if (!docs[d.url]) docs[d.url] = { url: d.url, text: d.text, from: r.url }; });
         (r.links || []).forEach(function (l) {
           try { if (bare(new URL(l).hostname) !== host) return; } catch (e) { return; }
@@ -147,9 +149,14 @@
 
   // Combine page results into rules -> pages -> elements.
   function summarize(pages) {
-    var rules = {}, impact = { critical: 0, serious: 0, moderate: 0, minor: 0 }, total = 0, review = 0;
+    var rules = {}, impact = { critical: 0, serious: 0, moderate: 0, minor: 0 }, total = 0, review = 0, checks = {};
     pages.forEach(function (p) {
-      review += p.incomplete || 0;
+      if (p.checks) p.checks.forEach(function (c) {
+        var x = checks[c.id] || (checks[c.id] = { id: c.id, title: c.title, why: c.why, count: 0, pages: [] });
+        x.count += c.count; review += c.count;
+        x.pages.push({ url: p.url, title: p.title, count: c.count, nodes: c.items || [] });
+      });
+      else review += p.incomplete || 0;
       p.violations.forEach(function (v) {
         var r = rules[v.id] || (rules[v.id] = { id: v.id, impact: v.impact, help: v.help, helpUrl: v.helpUrl, description: v.description, tags: v.tags, count: 0, pages: [] });
         r.count += v.count; total += v.count; impact[v.impact] = (impact[v.impact] || 0) + v.count;
@@ -159,7 +166,8 @@
     var list = Object.keys(rules).map(function (k) { return rules[k]; }).sort(function (a, b) {
       return IMPACTS.indexOf(a.impact) - IMPACTS.indexOf(b.impact) || b.count - a.count;
     });
-    return { rules: list, impact: impact, total: total, review: review, pages: pages.length };
+    var checkList = Object.keys(checks).map(function (k) { return checks[k]; }).sort(function (a, b) { return b.pages.length - a.pages.length || b.count - a.count; });
+    return { rules: list, impact: impact, total: total, review: review, checks: checkList, pages: pages.length };
   }
 
   function wcagRefs(tags) {

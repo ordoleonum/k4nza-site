@@ -34,6 +34,7 @@
           };
         }),
         incomplete: r.incomplete.reduce(function (s, v) { return s + v.nodes.length; }, 0),
+        checks: (function () { try { return window.k4aChecks ? window.k4aChecks(r.incomplete) : []; } catch (e) { return []; } })(),
         links: links, docs: docs
       });
     }).catch(function (e) { send({ ok: false, error: String(e && e.message || e) }); });

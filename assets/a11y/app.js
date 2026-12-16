@@ -44,7 +44,7 @@
       out.className = "results"; out.innerHTML = "";
       tsToken().then(function (ts) { say(st, "Scanning " + url + ". This usually takes 5 to 20 seconds."); return ts; }).then(function (ts) { return K.scanPage(url, null, ts); }).then(function (r) {
         if (r.notHtml) throw new Error("That address is a file (" + r.notHtml + "), not a web page. Enter a page address instead.");
-        renderFree(r, out);
+        renderFree(r, out, url);
         say(st, "Scan finished.");
         out.className = "results on";
         var h = out.querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
@@ -56,24 +56,42 @@
     });
   }
 
-  function renderFree(r, out) {
+  var CATCH = "Automated tools catch only about 30 to 40% of WCAG issues, so a person still needs to check the rest.";
+  function reviewHtml(s, full) {
+    if (!s.checks || !s.checks.length) return "";
+    var h = "<h2>Needs a human check</h2><p>" + plural(s.review, "item") + " we can't pass or fail automatically. These aren't confirmed failures, but each one is a common accessibility problem worth a quick look.</p>";
+    s.checks.forEach(function (x) {
+      h += '<div class="rule review"><h3>' + esc(x.title) + '</h3><p class="meta"><span class="imp review">check</span>' + plural(x.count, "item") + (full ? " on " + plural(x.pages.length, "page") : "") + '</p><p class="fix">' + esc(x.why) + '</p>';
+      if (full) h += '<details><summary>Where it is (' + plural(x.pages.length, "page") + ')</summary>' + x.pages.map(function (pg) {
+        return '<p class="pg"><a href="' + esc(pg.url) + '">' + esc(pg.url) + '</a> (' + pg.count + ')</p>' + pg.nodes.slice(0, 12).map(function (n) {
+          return '<div class="el">' + esc(n.html) + '<small>' + esc(n.target) + '</small></div>';
+        }).join("");
+      }).join("") + "</details>";
+      h += "</div>";
+    });
+    return h;
+  }
+  function renderFree(r, out, asked) {
     var s = K.summarize([r]), host = new URL(r.url).hostname;
     var buy = CFG.report ? CFG.report + (CFG.report.indexOf("?") < 0 ? "?" : "&") + "client_reference_id=" + encodeURIComponent(refFor(host)) : "#pricing";
     var h = '<h2>Results for ' + esc(r.url) + '</h2>';
+    var ah = ""; try { ah = new URL(asked).hostname; } catch (e) {}
+    if (ah && K.bare(ah) !== K.bare(host)) h += '<p class="muted">We scanned ' + esc(host) + ' because ' + esc(K.bare(ah)) + ' redirects there.</p>';
     if (!s.total) {
-      h += '<p class="lead">No automated WCAG 2.1 AA issues found on this page. That\'s a good sign, but automated tools catch only part of what the rule covers, and other pages, PDFs and forms on your site may still have problems.</p>';
+      h += '<p class="lead">No definite failures found on this page.' + (s.review ? ' <b>' + plural(s.review, "item") + '</b> need a human check (below).' : "") + ' ' + CATCH + '</p>';
     } else {
-      h += '<p class="lead">We found <b>' + plural(s.total, "issue") + '</b> across <b>' + plural(s.rules.length, "rule") + '</b> on this one page.' +
-        (s.review ? ' Another ' + plural(s.review, "item") + ' need a person to check.' : "") + '</p>' + K.impactChips(s);
+      h += '<p class="lead"><b>' + plural(s.total, "definite failure") + '</b> across <b>' + plural(s.rules.length, "rule") + '</b> on this one page' +
+        (s.review ? ', plus <b>' + plural(s.review, "item") + '</b> that need a human check' : "") + '.</p>' + K.impactChips(s) + '<h2>Definite failures</h2>';
       s.rules.forEach(function (x) {
         var p = K.plain(x);
         h += '<div class="rule"><h3>' + esc(p.title) + '</h3><p class="meta"><span class="imp ' + x.impact + '">' + x.impact + '</span>' +
           plural(x.count, "element") + (K.wcagRefs(x.tags) ? ' &middot; WCAG ' + K.wcagRefs(x.tags) : "") + '</p><p class="fix">' + esc(p.fix) + '</p></div>';
       });
     }
+    h += reviewHtml(s, false);
     h += '<div class="lock"><h3>See every page, every element, and how to fix it</h3><p>The full report scans up to 50 pages of ' + esc(K.bare(host)) +
       ', shows the exact elements to fix on each page, lists every PDF and document you link to, and includes a remediation tracker, a ready-to-edit accessibility statement and a Title II checklist. Re-scan as often as you like for 30 days.</p>' +
-      '<div class="btns"><a class="btn" href="' + esc(buy) + '">Get the full report: $129</a><a class="btn line" href="#pricing">Compare plans</a></div></div>';
+      '<div class="btns"><a class="btn" href="' + esc(buy) + '">Get the full report: $49</a><a class="btn line" href="#pricing">Compare plans</a></div></div>';
     out.innerHTML = h;
   }
 
@@ -154,7 +172,7 @@
       bar.firstChild.style.width = "100%";
       var at = Date.now();
       var prevSum = prev ? { at: prev.at, total: prev.result.sum.total, rules: prev.result.sum.rules.map(function (r) { return { id: r.id, count: r.count }; }) } : null;
-      var result = { pages: res.pages.map(function (p) { return { url: p.url, title: p.title, violations: p.violations, incomplete: p.incomplete }; }), docs: res.docs, errors: res.errors };
+      var result = { pages: res.pages.map(function (p) { return { url: p.url, title: p.title, violations: p.violations, incomplete: p.incomplete, checks: p.checks || [] }; }), docs: res.docs, errors: res.errors, redirectedFrom: res.redirectedFrom || "", host: res.host || "" };
       result.sum = K.summarize(result.pages);
       try { localStorage.setItem(store, JSON.stringify({ at: at, result: result, prev: prevSum })); } catch (_) {}
       render(result, at, prevSum);
@@ -166,7 +184,8 @@
   function render(result, at, prev) {
     var s = result.sum || K.summarize(result.pages);
     var when = new Date(at).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
-    var h = '<p class="muted small">Scanned ' + esc(when) + '. WCAG 2.1 Level A and AA rules (axe-core).</p>';
+    var h = '<p class="muted small">Scanned ' + esc(when) + '. WCAG 2.1 Level A and AA rules (axe-core) plus K4NZA checks for things that need a person to confirm.' +
+      (result.redirectedFrom ? ' Scanned ' + esc(result.host) + ' (redirected from ' + esc(result.redirectedFrom) + ').' : "") + '</p>';
     if (prev) {
       var diff = s.total - prev.total;
       var fixed = prev.rules.filter(function (r) { return !s.rules.some(function (x) { return x.id === r.id; }); }).map(function (r) { return K.plain(r).title; });
@@ -175,15 +194,15 @@
         (fixed.length ? " Fixed: " + esc(fixed.join("; ")) + "." : "") + '</p></div>';
     }
     h += '<div class="toolbar noprint"><button class="btn line" id="b-print">Print or save as PDF</button><button class="btn line" id="b-csv">Download remediation tracker (CSV)</button><button class="btn line" id="b-stmt">Download accessibility statement</button><a class="btn line" href="/accessibility/title-ii-checklist/">Manual checklist</a></div>';
-    h += '<h2>Summary</h2><p>' + plural(s.total, "issue") + ' across ' + plural(s.rules.length, "rule") + ' on ' + plural(s.pages, "page") + '.' +
-      (s.review ? ' ' + plural(s.review, "item") + ' need a person to check (axe marks these "needs review").' : "") + '</p>' + K.impactChips(s);
-    h += '<table class="t"><caption class="vh">Issues by page</caption><thead><tr><th scope="col">Page</th><th scope="col">Issues</th></tr></thead><tbody>' +
+    h += '<h2>Summary</h2><p>' + (s.total ? plural(s.total, "definite failure") + ' across ' + plural(s.rules.length, "rule") : "No definite failures") + ' on ' + plural(s.pages, "page") + '.' +
+      (s.review ? ' ' + plural(s.review, "item") + ' need a human check.' : "") + (s.total ? "" : " " + CATCH) + '</p>' + K.impactChips(s);
+    h += '<table class="t"><caption class="vh">Issues by page</caption><thead><tr><th scope="col">Page</th><th scope="col">Definite failures</th><th scope="col">Needs a check</th></tr></thead><tbody>' +
       result.pages.map(function (p) {
         var n = p.violations.reduce(function (a, v) { return a + v.count; }, 0);
-        return '<tr><td><a href="' + esc(p.url) + '">' + esc(p.title || p.url) + '</a><br><span class="small muted">' + esc(p.url) + '</span></td><td>' + n + '</td></tr>';
+        return '<tr><td><a href="' + esc(p.url) + '">' + esc(p.title || p.url) + '</a><br><span class="small muted">' + esc(p.url) + '</span></td><td>' + n + '</td><td>' + (p.checks || []).reduce(function (a, c) { return a + c.count; }, 0) + '</td></tr>';
       }).join("") + '</tbody></table>';
-    h += '<h2>Issues and how to fix them</h2>';
-    if (!s.rules.length) h += '<p>No automated issues found. Work through the manual checklist next, since automated tools can\'t test everything.</p>';
+    h += '<h2>Definite failures and how to fix them</h2>';
+    if (!s.rules.length) h += '<p>No definite failures found. ' + (s.review ? plural(s.review, "item") + ' need a human check (below). ' : "") + CATCH + ' Work through the manual checklist too.</p>';
     s.rules.forEach(function (x) {
       var p = K.plain(x);
       h += '<div class="rule"><h3>' + esc(p.title) + '</h3><p class="meta"><span class="imp ' + x.impact + '">' + x.impact + '</span>' + plural(x.count, "element") + ' on ' + plural(x.pages.length, "page") +
@@ -196,6 +215,7 @@
           }).join("") + (pg.count > 12 ? '<p class="small muted">+ ' + (pg.count - 12) + ' more on this page</p>' : "");
         }).join("") + '</details></div>';
     });
+    h += reviewHtml(s, true);
     h += '<h2>Documents linked from your site</h2>';
     if (result.docs.length) {
       h += '<p>These PDFs and office files are covered by the Title II rule too. Each one should be accessible (tagged, with real text, headings and alt text), replaced by an accessible web page, or confirmed to fall under one of the rule\'s limited exceptions, such as archived content. Automated web scans can\'t check inside them.</p><table class="t"><thead><tr><th scope="col">Document</th><th scope="col">Linked from</th></tr></thead><tbody>' +
@@ -219,6 +239,12 @@
       x.pages.forEach(function (pg) {
         pg.nodes.forEach(function (n) { rows.push(["Open", x.impact, p.title, x.id, K.wcagRefs(x.tags), pg.url, n.html, n.target, p.fix, "", "", ""]); });
         if (pg.count > pg.nodes.length) rows.push(["Open", x.impact, p.title, x.id, K.wcagRefs(x.tags), pg.url, "(" + (pg.count - pg.nodes.length) + " more like this)", "", p.fix, "", "", ""]);
+      });
+    });
+    (s.checks || []).forEach(function (x) {
+      x.pages.forEach(function (pg) {
+        if (!pg.nodes.length) rows.push(["Check", "review", x.title, x.id, "", pg.url, "", "", x.why, "", "", "Needs a human check"]);
+        pg.nodes.forEach(function (n) { rows.push(["Check", "review", x.title, x.id, "", pg.url, n.html, n.target, x.why, "", "", "Needs a human check"]); });
       });
     });
     result.docs.forEach(function (d) { rows.push(["Open", "review", "Check document is accessible (or archived/exempt)", "document", "", d.url, d.text, "", "Tag the PDF, add alt text and headings, or replace it with an accessible web page.", "", "", "Linked from " + d.from]); });

@@ -71,3 +71,4 @@ table.t th{background:var(--soft)}
  .rule details>*{display:block}
  body{font-size:12px}
 }
+.imp.review{background:#1d4ed8}.rule.review{border-left:4px solid #1d4ed8}
