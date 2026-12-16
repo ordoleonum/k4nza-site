@@ -92,7 +92,7 @@
   }
 
   function start() {
-    if (!sid) { say(st2, "This page needs the link from your purchase receipt. Check your email for the link, or contact support@k4nza.com.", true); return; }
+    if (!sid) { lostLink(); return; }
     if (!K.API) { say(st2, "The scanner isn't switched on yet. Please check back soon.", true); return; }
     verify().then(onInfo).catch(function (e) { say(st2, e.message, true); });
   }
@@ -112,9 +112,11 @@
     var label = j.kind === "monitor" ? "Monthly monitoring" : "Full report";
     var until = j.kind === "report" ? "Re-scans included until " + new Date(j.expires).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) + "." : "We re-scan automatically once a month and email you a summary" + (j.email ? " at " + esc(j.email) : "") + ".";
     head.innerHTML = '<p class="eyebrow">' + label + '</p><h2>' + esc(j.site) + '</h2><p class="muted">' + until + ' Scans up to ' + j.max_pages + ' pages.</p>' +
-      (j.active ? '<div class="toolbar noprint"><button class="btn" id="run">Run a new scan</button></div>' : "");
+      (j.email ? '<p class="muted small noprint">We\'ve emailed this link to ' + esc(j.email) + '. Bookmark this page to come back anytime, no login needed.</p>' : "") +
+      (j.active ? '<div class="toolbar noprint"><button class="btn" id="run">Run a new scan</button></div>' : "") +
+      (j.kind === "report" && CFG.upgrade ? '<div class="upgrade noprint" style="margin-top:16px;padding:14px 16px;border:1px solid #d8dce1;border-radius:8px"><b>Keep watching your site:</b> add monthly monitoring for $19.99/month, no setup fee (report customers only). We re-scan ' + esc(j.site) + ' every month and email you what changed. <a href="' + CFG.upgrade + '?client_reference_id=' + encodeURIComponent(sid) + '">Add monitoring</a></div>' : "");
     if (!j.active) {
-      say(st2, j.kind === "report" ? "Your 30 days of re-scans have ended. Your last saved results are below. For ongoing checks, see monthly monitoring on the Accessibility Check page." : "Your monitoring subscription isn't active. Your last saved results are below.", true);
+      say(st2, j.kind === "report" ? "Your 30 days of re-scans have ended. Your last saved results are below. For ongoing checks, add monthly monitoring above for $19.99/month with no setup fee." : "Your monitoring subscription isn't active. Your last saved results are below.", true);
     } else say(st2, "");
     var saved = load();
     if (saved) render(saved.result, saved.at, saved.prev);
@@ -122,6 +124,21 @@
       $("run").addEventListener("click", run);
       if (!saved) run();
     }
+  }
+
+  function lostLink() {
+    head.innerHTML = '<p class="eyebrow">Accessibility Check</p><h1>Lost your report link?</h1><p class="muted">Enter the email address you used to pay. We\'ll email your report or monitoring link there. No login needed.</p>' +
+      '<form class="scanbox" id="lost-form"><label><span class="vh">Purchase email address</span><input id="lost-in" type="email" autocomplete="email" placeholder="you@yourtown.gov" required></label><button class="btn" type="submit">Email my link</button></form>';
+    if (!K.API) return;
+    $("lost-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var b = this.querySelector("button"); b.disabled = true;
+      say(st2, "Sending...");
+      fetch(K.API + "/resend", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: $("lost-in").value }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again."); return j; }); })
+        .then(function (j) { say(st2, j.message); }, function (er) { say(st2, er.message, true); })
+        .then(function () { b.disabled = false; });
+    });
   }
 
   function load() { try { return JSON.parse(localStorage.getItem(store) || "null"); } catch (_) { return null; } }
