@@ -1,0 +1,73 @@
+/* Accessibility Check pages. Loaded only on /accessibility/ pages.
+   These pages must pass their own scanner, so a few shared colors are darkened here to meet WCAG AA contrast. */
+.top nav a.on{color:#c2410c}
+.btn{background:#c2410c;border-color:#c2410c}
+.btn:hover{background:#9a3412;border-color:#9a3412}
+.btn.ghost{background:transparent;border-color:#fff;color:#fff}
+.btn.line{background:transparent;color:var(--ink);border-color:var(--ink)}
+.fine{color:#5f6368}
+.soft .eyebrow,.band:not(.dark):not(.accent) .eyebrow,.group{color:#c2410c}
+.band:not(.dark) .textlink,.legal .crumb a{color:#c2410c}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #c2410c;outline-offset:2px}
+.dark a:focus-visible,.dark button:focus-visible,.dark input:focus-visible{outline-color:#ffb08f}
+.skip{position:absolute;left:-9999px;top:8px;z-index:20;background:#fff;color:var(--ink);padding:10px 14px;border-radius:8px;font-weight:600}
+.skip:focus{left:12px}
+
+/* scan box */
+.scanbox{display:flex;gap:10px;max-width:640px;margin-top:6px;flex-wrap:wrap}
+.scanbox label{flex:1 1 320px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scanbox input{width:100%;font:inherit;font-size:17px;padding:14px 16px;border-radius:9px;border:2px solid #4a4e54;background:#fff;color:var(--ink)}
+.scanbox .btn{cursor:pointer;font-family:inherit;font-size:16px}
+.scanbox .btn:disabled{opacity:.75;cursor:wait}
+.status{margin:16px 0 0;font-size:15.5px;color:#c9ccd1;min-height:1.6em}
+.band:not(.dark) .status{color:var(--mut)}
+.status.err{color:#ffb08f}
+.band:not(.dark) .status.err{color:#a33a10}
+
+/* results */
+.results{display:none}
+.results.on{display:block}
+.a-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+.a-chip{border-radius:12px;padding:14px 16px;background:#fff;border:1px solid var(--line)}
+.a-chip b{display:block;font-size:30px;line-height:1.1}
+.a-chip span{font-size:13.5px;text-transform:capitalize;color:var(--mut)}
+.a-chip.critical{border-left:6px solid #b91c1c}
+.a-chip.serious{border-left:6px solid #c2410c}
+.a-chip.moderate{border-left:6px solid #a16207}
+.a-chip.minor{border-left:6px solid #4a4e54}
+.rule{border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 12px;background:#fff}
+.rule h3{font-size:17px;margin:0 0 4px}
+.rule .meta{font-size:13.5px;color:var(--mut);margin:0 0 8px}
+.rule .fix{margin:8px 0 0}
+.imp{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:99px;margin-right:6px;color:#fff;background:#4a4e54}
+.imp.critical{background:#b91c1c}.imp.serious{background:#c2410c}.imp.moderate{background:#854d0e}
+.lock{border:2px dashed #c2410c;border-radius:14px;padding:22px 24px;background:#fff8f4;margin-top:22px}
+.lock h3{margin-bottom:6px}
+.lock p{margin:0 0 14px;color:#3a3e44}
+.el{font:13px/1.45 ui-monospace,Consolas,monospace;background:#f6f6f4;border-radius:8px;padding:8px 10px;margin:6px 0;overflow-wrap:anywhere;color:#2a2d31}
+.el small{display:block;font-family:Inter,system-ui,sans-serif;color:var(--mut);margin-top:4px;white-space:pre-line}
+.rule details{margin-top:10px}
+.rule summary{cursor:pointer;font-weight:600;font-size:14.5px}
+.pg{font-size:14px;margin:10px 0 2px;overflow-wrap:anywhere}
+.pg a{color:#c2410c}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0 20px}
+table.t th,table.t td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+table.t th{background:var(--soft)}
+.bar{height:10px;border-radius:99px;background:#e1e3e6;overflow:hidden;margin:14px 0 6px;max-width:520px}
+.bar i{display:block;height:100%;width:0;background:#c2410c;transition:width .3s}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.toolbar .btn{cursor:pointer;font-family:inherit}
+.deadline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.deadline div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+.deadline b{display:block;font-size:26px;letter-spacing:-.01em}
+.check li{margin:8px 0}
+@media(max-width:640px){.a-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.deadline{grid-template-columns:1fr}}
+@media print{
+ .top,footer,.toolbar,.noprint,.lock{display:none!important}
+ .band{padding:12px 0}
+ .rule{break-inside:avoid}
+ .rule details{display:block}
+ .rule details>*{display:block}
+ body{font-size:12px}
+}

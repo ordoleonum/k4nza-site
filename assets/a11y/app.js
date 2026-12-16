@@ -1,0 +1,231 @@
+/* K4NZA Accessibility Check: page UI for the free scan (/accessibility/) and the paid report (/accessibility/report/). */
+(function () {
+  var K = window.K4A, CFG = window.K4A_CONFIG || {}, esc = K.esc;
+  function $(id) { return document.getElementById(id); }
+  function say(el, msg, bad) { el.textContent = msg; el.className = "status" + (bad ? " err" : ""); }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function refFor(host) { return K.bare(host).replace(/[^a-z0-9.-]/g, "").replace(/\./g, "_"); }
+
+  // ---------------- free scan ----------------
+  var form = $("free-scan");
+  if (form) {
+    var input = $("scan-url"), btn = form.querySelector("button"), st = $("scan-status"), out = $("scan-results");
+    var q = new URLSearchParams(location.search).get("url");
+    if (q) input.value = q;
+    // Cloudflare Turnstile bot check (only shows a box if Cloudflare wants a click).
+    var tsId = null;
+    window.k4aTs = function () {
+      if (CFG.turnstile && window.turnstile && tsId === null)
+        tsId = window.turnstile.render("#scan-ts", {
+          sitekey: CFG.turnstile, appearance: "interaction-only", size: "flexible", action: "free-scan",
+          "before-interactive-callback": function () { say(st, "Tick \"Verify you are human\" below to start your scan."); },
+        });
+    };
+    if (window.turnstile) window.k4aTs();
+    function tsToken() {
+      if (!CFG.turnstile) return Promise.resolve("");
+      return new Promise(function (resolve, reject) {
+        var tries = 0;
+        (function poll() {
+          var t = window.turnstile && tsId !== null ? window.turnstile.getResponse(tsId) : "";
+          if (t) return resolve(t);
+          if (++tries > 240) return reject(new Error("The security check didn't finish. Reload the page and try again."));
+          setTimeout(poll, 500);
+        })();
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var url;
+      try { url = K.normUrl(input.value); } catch (_) { say(st, "That doesn't look like a web address. Try something like www.yourtown.gov.", true); input.focus(); return; }
+      btn.disabled = true; btn.textContent = "Scanning...";
+      say(st, "Scanning " + url + ". This usually takes 5 to 20 seconds.");
+      out.className = "results"; out.innerHTML = "";
+      tsToken().then(function (ts) { return K.scanPage(url, null, ts); }).then(function (r) {
+        if (r.notHtml) throw new Error("That address is a file (" + r.notHtml + "), not a web page. Enter a page address instead.");
+        renderFree(r, out);
+        say(st, "Scan finished.");
+        out.className = "results on";
+        var h = out.querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
+      }).catch(function (err) { say(st, err.message, true); })
+        .then(function () {
+          btn.disabled = false; btn.textContent = "Scan my page";
+          if (window.turnstile && tsId !== null) window.turnstile.reset(tsId); // tokens are single-use
+        });
+    });
+  }
+
+  function renderFree(r, out) {
+    var s = K.summarize([r]), host = new URL(r.url).hostname;
+    var buy = CFG.report ? CFG.report + (CFG.report.indexOf("?") < 0 ? "?" : "&") + "client_reference_id=" + encodeURIComponent(refFor(host)) : "#pricing";
+    var h = '<h2>Results for ' + esc(r.url) + '</h2>';
+    if (!s.total) {
+      h += '<p class="lead">No automated WCAG 2.1 AA issues found on this page. That\'s a good sign, but automated tools catch only part of what the rule covers, and other pages, PDFs and forms on your site may still have problems.</p>';
+    } else {
+      h += '<p class="lead">We found <b>' + plural(s.total, "issue") + '</b> across <b>' + plural(s.rules.length, "rule") + '</b> on this one page.' +
+        (s.review ? ' Another ' + plural(s.review, "item") + ' need a person to check.' : "") + '</p>' + K.impactChips(s);
+      s.rules.forEach(function (x) {
+        var p = K.plain(x);
+        h += '<div class="rule"><h3>' + esc(p.title) + '</h3><p class="meta"><span class="imp ' + x.impact + '">' + x.impact + '</span>' +
+          plural(x.count, "element") + (K.wcagRefs(x.tags) ? ' &middot; WCAG ' + K.wcagRefs(x.tags) : "") + '</p><p class="fix">' + esc(p.fix) + '</p></div>';
+      });
+    }
+    h += '<div class="lock"><h3>See every page, every element, and how to fix it</h3><p>The full report scans up to 50 pages of ' + esc(K.bare(host)) +
+      ', shows the exact elements to fix on each page, lists every PDF and document you link to, and includes a remediation tracker, a ready-to-edit accessibility statement and a Title II checklist. Re-scan as often as you like for 30 days.</p>' +
+      '<div class="btns"><a class="btn" href="' + esc(buy) + '">Get the full report: $129</a><a class="btn line" href="#pricing">Compare plans</a></div></div>';
+    out.innerHTML = h;
+  }
+
+  // ---------------- paid report ----------------
+  var app = $("report-app");
+  if (!app) return;
+  var sid = new URLSearchParams(location.search).get("session_id") || "";
+  var head = $("rep-head"), st2 = $("rep-status"), body = $("rep-body"), bar = $("rep-bar");
+  var info = null;
+  var store = "k4a:" + sid;
+
+  function verify(site) {
+    say(st2, "Checking your purchase...");
+    return fetch(K.API + "/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session_id: sid, site: site || "" }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "We couldn't check your purchase."); return j; }); });
+  }
+
+  function start() {
+    if (!sid) { say(st2, "This page needs the link from your purchase receipt. Check your email for the link, or contact support@k4nza.com.", true); return; }
+    if (!K.API) { say(st2, "The scanner isn't switched on yet. Please check back soon.", true); return; }
+    verify().then(onInfo).catch(function (e) { say(st2, e.message, true); });
+  }
+
+  function onInfo(j) {
+    info = j;
+    if (j.need_site) {
+      say(st2, "");
+      head.innerHTML = '<h2>Which website should we scan?</h2><p class="muted">Enter your main website address. Your ' + (j.kind === "monitor" ? "monitoring plan" : "report") +
+        ' is locked to this site (including its www version), so double-check it.</p><form class="scanbox" id="site-form"><label><span class="vh">Website address</span><input id="site-in" type="text" inputmode="url" autocomplete="url" placeholder="www.yourtown.gov" required></label><button class="btn" type="submit">Use this site</button></form>';
+      $("site-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        verify($("site-in").value).then(onInfo).catch(function (er) { say(st2, er.message, true); });
+      });
+      return;
+    }
+    var label = j.kind === "monitor" ? "Monthly monitoring" : "Full report";
+    var until = j.kind === "report" ? "Re-scans included until " + new Date(j.expires).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) + "." : "We re-scan automatically once a month and email you a summary" + (j.email ? " at " + esc(j.email) : "") + ".";
+    head.innerHTML = '<p class="eyebrow">' + label + '</p><h2>' + esc(j.site) + '</h2><p class="muted">' + until + ' Scans up to ' + j.max_pages + ' pages.</p>' +
+      (j.active ? '<div class="toolbar noprint"><button class="btn" id="run">Run a new scan</button></div>' : "");
+    if (!j.active) {
+      say(st2, j.kind === "report" ? "Your 30 days of re-scans have ended. Your last saved results are below. For ongoing checks, see monthly monitoring on the Accessibility Check page." : "Your monitoring subscription isn't active. Your last saved results are below.", true);
+    } else say(st2, "");
+    var saved = load();
+    if (saved) render(saved.result, saved.at, saved.prev);
+    if (j.active) {
+      $("run").addEventListener("click", run);
+      if (!saved) run();
+    }
+  }
+
+  function load() { try { return JSON.parse(localStorage.getItem(store) || "null"); } catch (_) { return null; } }
+
+  function run() {
+    var b = $("run"); b.disabled = true; b.textContent = "Scanning...";
+    bar.hidden = false; bar.firstChild.style.width = "2%";
+    var prev = load();
+    K.crawl("https://" + info.site + "/", info.token, info.max_pages, function (done, total, url) {
+      say(st2, "Scanning page " + (done + 1) + " of up to " + info.max_pages + ": " + url);
+      bar.firstChild.style.width = Math.max(2, Math.round(100 * done / info.max_pages)) + "%";
+    }).then(function (res) {
+      bar.firstChild.style.width = "100%";
+      var at = Date.now();
+      var prevSum = prev ? { at: prev.at, total: prev.result.sum.total, rules: prev.result.sum.rules.map(function (r) { return { id: r.id, count: r.count }; }) } : null;
+      var result = { pages: res.pages.map(function (p) { return { url: p.url, title: p.title, violations: p.violations, incomplete: p.incomplete }; }), docs: res.docs, errors: res.errors };
+      result.sum = K.summarize(result.pages);
+      try { localStorage.setItem(store, JSON.stringify({ at: at, result: result, prev: prevSum })); } catch (_) {}
+      render(result, at, prevSum);
+      say(st2, "Scan finished: " + plural(res.pages.length, "page") + " scanned" + (res.errors.length ? ", " + plural(res.errors.length, "page") + " couldn't be scanned" : "") + ".");
+    }).catch(function (e) { say(st2, e.message, true); })
+      .then(function () { b.disabled = false; b.textContent = "Run a new scan"; setTimeout(function () { bar.hidden = true; }, 800); });
+  }
+
+  function render(result, at, prev) {
+    var s = result.sum || K.summarize(result.pages);
+    var when = new Date(at).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
+    var h = '<p class="muted small">Scanned ' + esc(when) + '. WCAG 2.1 Level A and AA rules (axe-core).</p>';
+    if (prev) {
+      var diff = s.total - prev.total;
+      var fixed = prev.rules.filter(function (r) { return !s.rules.some(function (x) { return x.id === r.id; }); }).map(function (r) { return K.plain(r).title; });
+      h += '<div class="callout" style="margin:10px 0 20px"><b>Since your scan on ' + esc(new Date(prev.at).toLocaleDateString()) + '</b><p>' +
+        (diff < 0 ? plural(-diff, "fewer issue") + " found." : diff > 0 ? plural(diff, "more issue") + " found." : "Same number of issues.") +
+        (fixed.length ? " Fixed: " + esc(fixed.join("; ")) + "." : "") + '</p></div>';
+    }
+    h += '<div class="toolbar noprint"><button class="btn line" id="b-print">Print or save as PDF</button><button class="btn line" id="b-csv">Download remediation tracker (CSV)</button><button class="btn line" id="b-stmt">Download accessibility statement</button><a class="btn line" href="/accessibility/title-ii-checklist/">Manual checklist</a></div>';
+    h += '<h2>Summary</h2><p>' + plural(s.total, "issue") + ' across ' + plural(s.rules.length, "rule") + ' on ' + plural(s.pages, "page") + '.' +
+      (s.review ? ' ' + plural(s.review, "item") + ' need a person to check (axe marks these "needs review").' : "") + '</p>' + K.impactChips(s);
+    h += '<table class="t"><caption class="vh">Issues by page</caption><thead><tr><th scope="col">Page</th><th scope="col">Issues</th></tr></thead><tbody>' +
+      result.pages.map(function (p) {
+        var n = p.violations.reduce(function (a, v) { return a + v.count; }, 0);
+        return '<tr><td><a href="' + esc(p.url) + '">' + esc(p.title || p.url) + '</a><br><span class="small muted">' + esc(p.url) + '</span></td><td>' + n + '</td></tr>';
+      }).join("") + '</tbody></table>';
+    h += '<h2>Issues and how to fix them</h2>';
+    if (!s.rules.length) h += '<p>No automated issues found. Work through the manual checklist next, since automated tools can\'t test everything.</p>';
+    s.rules.forEach(function (x) {
+      var p = K.plain(x);
+      h += '<div class="rule"><h3>' + esc(p.title) + '</h3><p class="meta"><span class="imp ' + x.impact + '">' + x.impact + '</span>' + plural(x.count, "element") + ' on ' + plural(x.pages.length, "page") +
+        (K.wcagRefs(x.tags) ? ' &middot; WCAG ' + K.wcagRefs(x.tags) : "") + ' &middot; rule <code>' + esc(x.id) + '</code></p><p class="fix"><b>How to fix:</b> ' + esc(p.fix) +
+        (x.helpUrl ? ' <a class="textlink" href="' + esc(x.helpUrl) + '" rel="noopener" target="_blank">More detail<span class="vh"> about ' + esc(p.title) + ' (opens in a new tab)</span></a>' : "") + '</p>' +
+        '<details><summary>Where it is (' + plural(x.pages.length, "page") + ')</summary>' +
+        x.pages.map(function (pg) {
+          return '<p class="pg"><a href="' + esc(pg.url) + '">' + esc(pg.url) + '</a> (' + pg.count + ')</p>' + pg.nodes.slice(0, 12).map(function (n) {
+            return '<div class="el">' + esc(n.html) + '<small>' + esc(n.target) + (n.summary ? "\n" + esc(n.summary) : "") + '</small></div>';
+          }).join("") + (pg.count > 12 ? '<p class="small muted">+ ' + (pg.count - 12) + ' more on this page</p>' : "");
+        }).join("") + '</details></div>';
+    });
+    h += '<h2>Documents linked from your site</h2>';
+    if (result.docs.length) {
+      h += '<p>These PDFs and office files are covered by the Title II rule too. Each one should be accessible (tagged, with real text, headings and alt text), replaced by an accessible web page, or confirmed to fall under one of the rule\'s limited exceptions, such as archived content. Automated web scans can\'t check inside them.</p><table class="t"><thead><tr><th scope="col">Document</th><th scope="col">Linked from</th></tr></thead><tbody>' +
+        result.docs.map(function (d) { return '<tr><td><a href="' + esc(d.url) + '">' + esc(d.text || d.url) + '</a><br><span class="small muted">' + esc(d.url) + '</span></td><td class="small">' + esc(d.from) + '</td></tr>'; }).join("") + '</tbody></table>';
+    } else h += '<p class="muted">No linked PDFs or office documents found on the pages scanned.</p>';
+    if (result.errors.length) {
+      h += '<h2>Pages we couldn\'t scan</h2><table class="t"><thead><tr><th scope="col">Page</th><th scope="col">Reason</th></tr></thead><tbody>' +
+        result.errors.map(function (e) { return '<tr><td>' + esc(e.url) + '</td><td>' + esc(e.error) + '</td></tr>'; }).join("") + '</tbody></table>';
+    }
+    h += '<p class="fine">Automated checks find many but not all accessibility problems, and some results need a person to confirm. This report is not legal advice and does not certify that your site meets WCAG 2.1 AA or the ADA. Content added by JavaScript after the page loads may not be checked.</p>';
+    body.innerHTML = h;
+    $("b-print").onclick = function () { document.querySelectorAll("#rep-body details").forEach(function (d) { d.open = true; }); window.print(); };
+    $("b-csv").onclick = function () { download(info.site + "-accessibility-tracker.csv", "text/csv", csv(result, s)); };
+    $("b-stmt").onclick = function () { download(info.site + "-accessibility-statement.html", "text/html", statement(s)); };
+  }
+
+  function csv(result, s) {
+    var rows = [["Status", "Priority", "Issue", "Rule", "WCAG", "Page", "Element", "Selector", "How to fix", "Owner", "Due date", "Notes"]];
+    s.rules.forEach(function (x) {
+      var p = K.plain(x);
+      x.pages.forEach(function (pg) {
+        pg.nodes.forEach(function (n) { rows.push(["Open", x.impact, p.title, x.id, K.wcagRefs(x.tags), pg.url, n.html, n.target, p.fix, "", "", ""]); });
+        if (pg.count > pg.nodes.length) rows.push(["Open", x.impact, p.title, x.id, K.wcagRefs(x.tags), pg.url, "(" + (pg.count - pg.nodes.length) + " more like this)", "", p.fix, "", "", ""]);
+      });
+    });
+    result.docs.forEach(function (d) { rows.push(["Open", "review", "Check document is accessible (or archived/exempt)", "document", "", d.url, d.text, "", "Tag the PDF, add alt text and headings, or replace it with an accessible web page.", "", "", "Linked from " + d.from]); });
+    return "﻿" + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); if (/^[=+\-@]/.test(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
+  }
+
+  function statement(s) {
+    var d = new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+    var known = s.rules.slice(0, 6).map(function (x) { return "<li>" + esc(K.plain(x).title) + ". We are working to fix this.</li>"; }).join("");
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Accessibility statement</title></head><body>\n' +
+      '<!-- Template from K4NZA Accessibility Check. Replace every [BRACKETED] item, delete what doesn\'t apply, and have your attorney or ADA coordinator review it before publishing. -->\n' +
+      '<h1>Accessibility statement</h1>\n<p>[ENTITY NAME] is committed to making its website, ' + esc(info.site) + ', accessible to everyone, including people with disabilities.</p>\n' +
+      '<h2>Our standard</h2>\n<p>We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1, Level AA, the technical standard in the U.S. Department of Justice\'s ADA Title II rule for state and local government websites.</p>\n' +
+      '<h2>What we are doing</h2>\n<ul><li>We scan our website for accessibility problems regularly and fix what we find.</li><li>We are reviewing our PDFs and other documents and making them accessible or replacing them with web pages.</li><li>We train staff who publish content on accessible writing, images, documents and video.</li></ul>\n' +
+      (known ? '<h2>Known issues</h2>\n<p>As of ' + d + ', we know about these issues:</p>\n<ul>' + known + '</ul>\n' : "") +
+      '<h2>Get help or report a problem</h2>\n<p>If you have trouble using any part of this website, or need information in another format, contact [NAME OR ADA COORDINATOR] at [EMAIL], [PHONE], or [MAILING ADDRESS]. Tell us the web address and the problem, and how you would like us to reach you. We aim to respond within [NUMBER] business days.</p>\n' +
+      '<p>Last reviewed: ' + d + '.</p>\n</body></html>\n';
+  }
+
+  function download(name, type, text) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  start();
+})();

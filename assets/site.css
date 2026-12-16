@@ -161,3 +161,4 @@ footer a:hover{color:#fff}
 .form .msg.ok{background:#ecf8f0;color:#1e6b4a;border:1px solid #bfe5cf}
 .form .msg.err{background:#fff1ea;color:#a33a10;border:1px solid #ffd2bf}
 .form button:disabled{opacity:.7;cursor:wait}
+@media(max-width:640px){.top .wrap{height:auto;min-height:66px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap;row-gap:8px}.top nav{flex-wrap:wrap;gap:6px 16px}}
