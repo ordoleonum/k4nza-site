@@ -73,3 +73,5 @@ table.t th{background:var(--soft)}
 }
 .imp.review{background:#1d4ed8}.rule.review{border-left:4px solid #1d4ed8}
 .gallery{align-items:start;row-gap:48px}.gallery figure{margin:0}.gallery figcaption{font-size:15px;color:var(--mut);margin-top:14px}img.shot{max-width:100%;height:auto;display:block}
+.brand{display:flex;align-items:center;gap:14px;margin:0 0 18px}.brand img{max-height:56px;max-width:240px;width:auto;height:auto}.brand span{font-size:20px;font-weight:700}.powered{margin-top:28px;text-align:center}body.wl header.top,body.wl footer,body.wl .skip{display:none}@media print{body.wl header.top,body.wl footer,body.wlp header.top,body.wlp footer,body.wlp #rep-head>:not(#site-head){display:none!important}}
+[hidden]{display:none!important}

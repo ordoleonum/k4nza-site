@@ -93,7 +93,8 @@
     h += reviewHtml(s, false);
     h += '<div class="lock"><h3>See every page, every element, and how to fix it</h3><p>The full report scans up to 50 pages of ' + esc(K.bare(host)) +
       ', shows the exact elements to fix on each page, lists every PDF and document you link to, and includes a remediation tracker, a ready-to-edit accessibility statement and a Title II checklist. Re-scan as often as you like for 30 days.</p>' +
-      '<div class="btns"><a class="btn" href="' + esc(buy) + '">Get the full report: $49</a><a class="btn line" href="#pricing">Compare plans</a></div></div>';
+      '<div class="btns"><a class="btn" href="' + esc(buy) + '">Get the full report: $49</a><a class="btn line" href="#pricing">Compare plans</a></div>' +
+      '<p class="small" style="margin:14px 0 0"><a class="textlink" href="/accessibility/agencies/">Are you an agency managing client sites?</a> Scan 10 or 25 client sites with white-label reports.</p></div>';
     out.innerHTML = h;
   }
 
@@ -113,6 +114,7 @@
 
   function start() {
     if (new URLSearchParams(location.search).has("demo")) { demo(); return; }
+    if (new URLSearchParams(location.search).get("client")) { clientView(new URLSearchParams(location.search).get("client")); return; }
     if (!sid) { lostLink(); return; }
     if (!K.API) { say(st2, "The scanner isn't switched on yet. Please check back soon.", true); return; }
     verify().then(onInfo).catch(function (e) { say(st2, e.message, true); });
@@ -120,6 +122,7 @@
 
   function onInfo(j) {
     info = j;
+    if (j.kind === "agency") { agencyDash(j); return; }
     if (j.need_site) {
       say(st2, "");
       head.innerHTML = '<h2>Which website should we scan?</h2><p class="muted">Enter your main website address. Your ' + (j.kind === "monitor" ? "monitoring plan" : "report") +
@@ -179,6 +182,111 @@
     });
   }
 
+  // ---------------- agency plans ----------------
+  var agency = null, agencyTok = "";
+  function api(path, payload, tok) {
+    return fetch(K.API + path, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, tok ? { authorization: "Bearer " + tok } : {}), body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again."); return j; }); });
+  }
+  function op(payload) { return api("/agency", payload, agencyTok).then(function (j) { if (j.agency) agency = j.agency; return j; }); }
+  function brandHtml(b) {
+    if (!b || (!b.name && !b.logo)) return "";
+    return '<div class="brand">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="' + esc(b.name || "Logo") + '">' : "") + (b.name ? '<span>' + esc(b.name) + '</span>' : "") + '</div>';
+  }
+  function agencyDash(j) {
+    agency = j.agency; agencyTok = j.token || "";
+    if (!j.active) { say(st2, "Your agency plan isn't active. Update your card in the customer portal, or email support@k4nza.com.", true); }
+    else say(st2, "");
+    drawAgency();
+  }
+  function drawAgency() {
+    var a = agency;
+    head.innerHTML = '<p class="eyebrow">' + esc(a.plan) + '</p><h1>' + esc(a.name || "Agency dashboard") + '</h1>' +
+      '<p class="muted">' + plural(a.sites.length, "site") + ' of ' + a.max + ' on your plan. ' + plural(a.swaps_left, "swap") + ' left this month. Each site gets a full 50-page scan any time, plus an automatic 10-page scan every month.</p>' +
+      (a.email ? '<p class="muted small noprint">We\'ve emailed this link to ' + esc(a.email) + '. Bookmark it: no login needed, the link is your key.</p>' : "") +
+      '<h2>Client sites</h2>' + (a.sites.length ? '<table class="t"><thead><tr><th scope="col">Site</th><th scope="col">Last full scan</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' +
+        a.sites.map(function (x, i) {
+          var s = null; try { s = JSON.parse(localStorage.getItem("k4a:" + sid + ":" + x.h) || "null"); } catch (_) {}
+          return '<tr><td><b>' + esc(x.h) + '</b>' + (x.client ? '<br><span class="small muted">Client copy: ' + esc(x.client) + '</span>' : "") + '</td><td class="small">' + (s ? esc(new Date(s.at).toLocaleDateString()) + " &middot; " + plural(s.result.sum.total, "failure") : "Not yet") + '</td>' +
+            '<td><div class="btns" style="margin:0"><button class="btn line" data-open="' + i + '">Open report</button><button class="btn line" data-client="' + i + '">Client link</button><button class="btn line" data-rm="' + i + '">Remove</button></div></td></tr>';
+        }).join("") + '</tbody></table>' : '<p class="muted">No sites yet. Add your first client site below.</p>') +
+      (a.sites.length < a.max ? '<form class="scanbox noprint" id="add-site"><label><span class="vh">Client website address</span><input id="add-in" type="text" inputmode="url" placeholder="www.clienttown.gov" required></label><button class="btn" type="submit">Add site</button></form>' : '<p class="muted small">Your plan is full. Remove a site to add another, or email <a href="mailto:support@k4nza.com">support@k4nza.com</a> about a larger plan.</p>') +
+      '<details class="noprint" style="margin-top:24px"' + (a.name || a.logo ? "" : " open") + '><summary>White-label branding</summary><form id="brand-form" style="margin-top:12px;max-width:560px">' +
+      '<p><label for="b-name"><b>Agency name</b></label><br><input id="b-name" type="text" maxlength="80" value="' + esc(a.name) + '" style="width:100%"></p>' +
+      '<p><label for="b-logo"><b>Logo address</b> (https://...), or upload a file under 100 KB</label><br><input id="b-logo" type="url" value="' + esc(/^data:/.test(a.logo) ? "" : a.logo) + '" style="width:100%"></p>' +
+      '<p><label for="b-file">Logo file (PNG, JPEG, WebP or GIF)</label><br><input id="b-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></p>' +
+      (a.logo ? '<p class="small muted">Current logo:</p>' + brandHtml(a) : "") +
+      '<button class="btn" type="submit">Save branding</button></form><p class="small muted">Reports, print views and client links show your name and logo instead of ours, with a small "Powered by K4NZA" line at the bottom.</p></details>' +
+      '<div id="client-box" class="noprint"></div><div id="site-head"></div><div class="toolbar noprint" id="site-bar" hidden><button class="btn" id="run">Run a full scan</button><button class="btn line" id="back" type="button">All sites</button></div>';
+    body.innerHTML = "";
+    head.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { openSite(agency.sites[+b.dataset.open]); }; });
+    head.querySelectorAll("[data-rm]").forEach(function (b) {
+      b.onclick = function () {
+        var x = agency.sites[+b.dataset.rm];
+        if (!confirm("Remove " + x.h + "? Its saved report and client link stop working. Removing a site counts as one of your " + "monthly swaps unless you added it in the last 24 hours.")) return;
+        op({ op: "remove", site: x.h }).then(function () { try { localStorage.removeItem("k4a:" + sid + ":" + x.h); } catch (_) {} drawAgency(); say(st2, x.h + " removed."); }, function (e) { say(st2, e.message, true); });
+      };
+    });
+    head.querySelectorAll("[data-client]").forEach(function (b) { b.onclick = function () { clientBox(agency.sites[+b.dataset.client]); }; });
+    var f = $("add-site");
+    if (f) f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      op({ op: "add", site: $("add-in").value }).then(function () { drawAgency(); say(st2, "Site added. Open its report to run the first full scan."); }, function (er) { say(st2, er.message, true); });
+    });
+    $("brand-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var file = $("b-file").files[0], url = $("b-logo").value.trim();
+      var go = function (logo) { op({ op: "brand", name: $("b-name").value, logo: logo }).then(function () { drawAgency(); say(st2, "Branding saved."); }, function (er) { say(st2, er.message, true); }); };
+      if (file) {
+        if (file.size > 100 * 1024) { say(st2, "That logo is too large. Use an image under 100 KB.", true); return; }
+        var rd = new FileReader(); rd.onload = function () { go(rd.result); }; rd.readAsDataURL(file);
+      } else go(url || (/^data:/.test(agency.logo) ? agency.logo : ""));
+    });
+    $("back").onclick = drawAgency;
+  }
+  function clientBox(x) {
+    var box = $("client-box");
+    box.innerHTML = '<div class="callout" style="margin:20px 0"><b>Client link for ' + esc(x.h) + '</b><p>A read-only, branded copy of the latest full report for this site. Your client can view and print it, but can\'t run scans or see your other sites.</p>' +
+      '<p><label for="cl-email">Send your client a monthly summary email (optional)</label><br><input id="cl-email" type="email" value="' + esc(x.client) + '" placeholder="clerk@clienttown.gov" style="width:100%;max-width:420px"></p>' +
+      '<div class="btns"><button class="btn" id="cl-go" type="button">Get client link</button><button class="btn line" id="cl-reset" type="button">Turn off old links</button></div><p id="cl-out" class="small" style="overflow-wrap:anywhere"></p></div>';
+    var get = function (reset) {
+      op({ op: "client", site: x.h, email: $("cl-email").value, reset: !!reset }).then(function (j) {
+        $("cl-out").innerHTML = (reset ? "Old links are turned off. " : "") + 'Client link: <a href="' + esc(j.link) + '">' + esc(j.link) + '</a>';
+        x.client = $("cl-email").value.trim();
+      }, function (e) { say(st2, e.message, true); });
+    };
+    $("cl-go").onclick = function () { get(false); };
+    $("cl-reset").onclick = function () { if (confirm("Turn off every earlier client link for " + x.h + "? You'll get a new one.")) get(true); };
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function openSite(x) {
+    info = { kind: "agency", site: x.h, token: agencyTok, max_pages: 50, active: !!agencyTok, brand: { name: agency.name, logo: agency.logo } };
+    store = "k4a:" + sid + ":" + x.h;
+    document.body.classList.add("wlp");
+    $("site-head").innerHTML = brandHtml(info.brand) + '<p class="eyebrow">Full report</p><h2 id="site-h">' + esc(x.h) + '</h2>';
+    $("site-bar").hidden = !agencyTok;
+    $("run").onclick = run;
+    $("site-head").scrollIntoView({ behavior: "smooth", block: "start" });
+    var saved = load();
+    if (saved) { render(saved.result, saved.at, saved.prev); return; }
+    body.innerHTML = "";
+    op({ op: "load", site: x.h }).then(function (j) {
+      if (j.saved && j.saved.result) { try { localStorage.setItem(store, JSON.stringify(j.saved)); } catch (_) {} render(j.saved.result, j.saved.at, null); }
+      else if (agencyTok) run();
+    }, function (e) { say(st2, e.message, true); });
+  }
+  // Read-only, white-labeled report for an agency's client (/accessibility/report/?client=...).
+  function clientView(tok) {
+    document.body.classList.add("wl");
+    say(st2, "Loading your report...");
+    api("/client", { token: tok }).then(function (j) {
+      info = { kind: "client", site: j.site, brand: j.brand };
+      head.innerHTML = brandHtml(j.brand) + '<p class="eyebrow">Accessibility report</p><h1>' + esc(j.site) + '</h1>' + (j.brand.name ? '<p class="muted">Prepared by ' + esc(j.brand.name) + '.</p>' : "");
+      if (j.saved && j.saved.result) { say(st2, ""); render(j.saved.result, j.saved.at, null); }
+      else say(st2, "Your first full report isn't ready yet. Check back soon.");
+    }, function (e) { say(st2, e.message, true); });
+  }
+
   function lostLink() {
     head.innerHTML = '<p class="eyebrow">Accessibility Check</p><h1>Lost your report link?</h1><p class="muted">Enter the email address you used to pay. We\'ll email your report or monitoring link there. No login needed.</p>' +
       '<form class="scanbox" id="lost-form"><label><span class="vh">Purchase email address</span><input id="lost-in" type="email" autocomplete="email" placeholder="you@yourtown.gov" required></label><button class="btn" type="submit">Email my link</button></form>';
@@ -210,6 +318,7 @@
       var result = { pages: res.pages.map(function (p) { return { url: p.url, title: p.title, violations: p.violations, incomplete: p.incomplete, checks: p.checks || [] }; }), docs: res.docs, errors: res.errors, redirectedFrom: res.redirectedFrom || "", host: res.host || "" };
       result.sum = K.summarize(result.pages);
       try { localStorage.setItem(store, JSON.stringify({ at: at, result: result, prev: prevSum })); } catch (_) {}
+      if (info.kind === "agency") op({ op: "result", site: info.site, at: at, result: result }).catch(function (e) { say(st2, e.message, true); });
       render(result, at, prevSum);
       say(st2, "Scan finished: " + plural(res.pages.length, "page") + " scanned" + (res.errors.length ? ", " + plural(res.errors.length, "page") + " couldn't be scanned" : "") + ".");
     }).catch(function (e) { say(st2, e.message, true); })
@@ -219,7 +328,7 @@
   function render(result, at, prev) {
     var s = result.sum || K.summarize(result.pages);
     var when = new Date(at).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
-    var h = '<p class="muted small">Scanned ' + esc(when) + '. WCAG 2.1 Level A and AA rules (axe-core) plus K4NZA checks for things that need a person to confirm.' +
+    var h = '<p class="muted small">Scanned ' + esc(when) + '. WCAG 2.1 Level A and AA rules (axe-core) plus ' + (info && info.brand ? 'extra' : 'K4NZA') + ' checks for things that need a person to confirm.' +
       (result.redirectedFrom ? ' Scanned ' + esc(result.host) + ' (redirected from ' + esc(result.redirectedFrom) + ').' : "") + '</p>';
     if (prev) {
       var diff = s.total - prev.total;
@@ -261,6 +370,7 @@
         result.errors.map(function (e) { return '<tr><td>' + esc(e.url) + '</td><td>' + esc(e.error) + '</td></tr>'; }).join("") + '</tbody></table>';
     }
     h += '<p class="fine">Automated checks find many but not all accessibility problems, and some results need a person to confirm. This report is not legal advice and does not certify that your site meets WCAG 2.1 AA or the ADA. Content added by JavaScript after the page loads may not be checked.</p>';
+    if (info && info.brand) h += '<p class="small muted powered">Powered by K4NZA Accessibility Check</p>';
     body.innerHTML = h;
     $("b-print").onclick = function () { document.querySelectorAll("#rep-body details").forEach(function (d) { d.open = true; }); window.print(); };
     $("b-csv").onclick = function () { download(info.site + "-accessibility-tracker.csv", "text/csv", csv(result, s)); };
