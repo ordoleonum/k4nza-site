@@ -207,7 +207,7 @@
       '<h2>Client sites</h2>' + (a.sites.length ? '<table class="t"><thead><tr><th scope="col">Site</th><th scope="col">Last full scan</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' +
         a.sites.map(function (x, i) {
           var s = null; try { s = JSON.parse(localStorage.getItem("k4a:" + sid + ":" + x.h) || "null"); } catch (_) {}
-          return '<tr><td><b>' + esc(x.h) + '</b>' + (x.client ? '<br><span class="small muted">Client copy: ' + esc(x.client) + '</span>' : "") + '</td><td class="small">' + (s ? esc(new Date(s.at).toLocaleDateString()) + " &middot; " + plural(s.result.sum.total, "failure") : "Not yet") + '</td>' +
+          return '<tr><td><b>' + esc(x.h) + '</b>' + (x.client ? '<br><span class="small muted">Client copy: ' + esc(x.client) + '</span>' : "") + '</td><td class="small">' + (s ? esc(new Date(+s.at || 0).toLocaleDateString()) + " &middot; " + plural(+(s.result && s.result.sum && s.result.sum.total) || 0, "failure") : "Not yet") + '</td>' +
             '<td><div class="btns" style="margin:0"><button class="btn line" data-open="' + i + '">Open report</button><button class="btn line" data-client="' + i + '">Client link</button><button class="btn line" data-rm="' + i + '">Remove</button></div></td></tr>';
         }).join("") + '</tbody></table>' : '<p class="muted">No sites yet. Add your first client site below.</p>') +
       (a.sites.length < a.max ? '<form class="scanbox noprint" id="add-site"><label><span class="vh">Client website address</span><input id="add-in" type="text" inputmode="url" placeholder="www.clienttown.gov" required></label><button class="btn" type="submit">Add site</button></form>' : '<p class="muted small">Your plan is full. Remove a site to add another, or email <a href="mailto:support@k4nza.com">support@k4nza.com</a> about a larger plan.</p>') +
@@ -314,7 +314,7 @@
     }).then(function (res) {
       bar.firstChild.style.width = "100%";
       var at = Date.now();
-      var prevSum = prev ? { at: prev.at, total: prev.result.sum.total, rules: prev.result.sum.rules.map(function (r) { return { id: r.id, count: r.count }; }) } : null;
+      var ps = prev && prev.result && prev.result.sum, prevSum = ps ? { at: prev.at, total: ps.total, rules: (ps.rules || []).map(function (r) { return { id: r.id, count: r.count }; }) } : null;
       var result = { pages: res.pages.map(function (p) { return { url: p.url, title: p.title, violations: p.violations, incomplete: p.incomplete, checks: p.checks || [] }; }), docs: res.docs, errors: res.errors, redirectedFrom: res.redirectedFrom || "", host: res.host || "" };
       result.sum = K.summarize(result.pages);
       try { localStorage.setItem(store, JSON.stringify({ at: at, result: result, prev: prevSum })); } catch (_) {}
@@ -326,7 +326,10 @@
   }
 
   function render(result, at, prev) {
-    var s = result.sum || K.summarize(result.pages);
+    result = K.clean(result); // saved results may come from the server: rebuild them with safe types first
+    var s = K.summarize(result.pages);
+    at = +at || Date.now();
+    if (prev) prev = { at: +prev.at || 0, total: +prev.total || 0, rules: (Array.isArray(prev.rules) ? prev.rules : []).map(function (r) { return { id: String((r && r.id) || ""), count: +(r && r.count) || 0 }; }) };
     var when = new Date(at).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
     var h = '<p class="muted small">Scanned ' + esc(when) + '. WCAG 2.1 Level A and AA rules (axe-core) plus ' + (info && info.brand ? 'extra' : 'K4NZA') + ' checks for things that need a person to confirm.' +
       (result.redirectedFrom ? ' Scanned ' + esc(result.host) + ' (redirected from ' + esc(result.redirectedFrom) + ').' : "") + '</p>';

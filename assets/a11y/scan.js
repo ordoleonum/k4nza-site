@@ -182,6 +182,37 @@
     }).join("") + "</div>";
   }
 
-  window.K4A = { fetchPage: fetchPage, scanPage: scanPage, crawl: crawl, summarize: summarize, plain: plain, esc: esc,
+  // Rebuild a saved result with only the expected fields and types. Saved results can come from the server
+  // (agency client links), so nothing in them is trusted: numbers are numbers, links are http(s) only.
+  function clean(res) {
+    res = res || {};
+    var num = function (n) { n = +n; return isFinite(n) && n > 0 ? Math.floor(n) : 0; };
+    var str = function (s, m) { return typeof s === "string" ? s.slice(0, m) : ""; };
+    var url = function (s) { s = str(s, 2000); return /^https?:\/\//i.test(s) ? s : ""; };
+    var arr = function (a, m) { return Array.isArray(a) ? a.slice(0, m) : []; };
+    var node = function (n) { n = n || {}; return { target: str(n.target, 500), html: str(n.html, 600), summary: str(n.summary, 800) }; };
+    return {
+      pages: arr(res.pages, 200).map(function (p) {
+        p = p || {};
+        return {
+          url: url(p.url), title: str(p.title, 300), incomplete: num(p.incomplete),
+          violations: arr(p.violations, 120).map(function (v) {
+            v = v || {};
+            return { id: str(v.id, 80), impact: IMPACTS.indexOf(v.impact) >= 0 ? v.impact : "minor", help: str(v.help, 400), description: str(v.description, 800),
+              helpUrl: url(v.helpUrl), tags: arr(v.tags, 20).filter(function (t) { return typeof t === "string" && /^wcag\d{1,4}a*$/.test(t); }), count: num(v.count), nodes: arr(v.nodes, 40).map(node) };
+          }),
+          checks: arr(p.checks, 40).map(function (c) {
+            c = c || {};
+            return { id: str(c.id, 80), title: str(c.title, 200), why: str(c.why, 800), count: num(c.count), items: arr(c.items, 12).map(node) };
+          })
+        };
+      }),
+      docs: arr(res.docs, 2000).map(function (d) { d = d || {}; return { url: url(d.url), text: str(d.text, 300), from: url(d.from) }; }),
+      errors: arr(res.errors, 500).map(function (e) { e = e || {}; return { url: str(e.url, 2000), error: str(e.error, 300) }; }),
+      redirectedFrom: str(res.redirectedFrom, 300), host: str(res.host, 300)
+    };
+  }
+
+  window.K4A = { fetchPage: fetchPage, scanPage: scanPage, crawl: crawl, summarize: summarize, plain: plain, esc: esc, clean: clean,
     wcagRefs: wcagRefs, impactChips: impactChips, normUrl: normUrl, bare: bare, API: API, IMPACTS: IMPACTS };
 })();
