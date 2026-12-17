@@ -43,6 +43,7 @@
     state = normalize(p); dirty = false;
     $('#cam-saved').textContent = label || '';
     render();
+    maybeRefresh();
   }
   function normalize(p) {
     p = p || blank();
@@ -58,17 +59,64 @@
   }
 
   /* ---------- license (paid unlock) ---------- */
+  // Unlocks are signed by the server (ECDSA P-256). Only the server has the private key, so an edited file
+  // or localStorage entry can't create or extend one. Bound to the property's name + address.
+  var CAM_PUB = {"kty":"EC","crv":"P-256","x":"etyJZLIZ_0fUrLJUcSGKmJke3H6ephp8E7B0hWIqDdc","y":"MhbMuDt2mWGoAQUsl5ZfTfgjTy-T6n7Xx8eqNPpt5NU"};
+  var uv = { t: null, ok: false, busy: null }, refreshing = false;
   function licenses() { try { return JSON.parse(localStorage.getItem(LICENSE) || '[]'); } catch (e) { return []; } }
-  function unlocked() {
+  function fpOf(name, address) {
+    var n = function (s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim(); };
+    return n(name) + '|' + n(address);
+  }
+  function b64d(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function payload(u) { try { return JSON.parse(new TextDecoder().decode(b64d(String(u.t).split('.')[0]))); } catch (e) { return null; } }
+  function sigOk(t) {
+    if (uv.t === t) return uv.ok;
+    if (!uv.busy || uv.busy.t !== t) {
+      var parts = String(t).split('.'), job = { t: t };
+      uv.busy = job;
+      job.p = (window.crypto && crypto.subtle && parts.length === 2
+        ? crypto.subtle.importKey('jwk', CAM_PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+          .then(function (k) { return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b64d(parts[1]), new TextEncoder().encode(parts[0])); })
+        : Promise.resolve(false))
+        .catch(function () { return false; })
+        .then(function (ok) { if (uv.busy === job) { uv.t = t; uv.ok = !!ok; uv.busy = null; if (state && state.unlock && state.unlock.t === t) { render(); maybeRefresh(); } } });
+    }
+    return false;
+  }
+  // 'ok' | 'renamed' | 'expired' | 'none'
+  function unlockStatus() {
     var u = state && state.unlock;
-    if (state && state.propertyId === 'example-maple-crossing') return false;
-    return !!(u && u.pid === state.propertyId && u.exp && new Date(u.exp) > new Date());
+    if (!u || !u.t || state.propertyId === 'example-maple-crossing') return 'none';
+    if (!sigOk(u.t)) return 'none';
+    var p = payload(u);
+    if (!p || p.v !== 2 || p.pid !== state.propertyId) return 'none';
+    if (p.fp !== fpOf(state.property.name, state.property.address)) return 'renamed';
+    if (!(new Date(p.exp) > new Date())) return 'expired';
+    return 'ok';
+  }
+  function unlocked() { return unlockStatus() === 'ok'; }
+  // Renew the unlock online when it is within 30 days of expiry, expired, or the property was renamed.
+  function maybeRefresh(force, btn) {
+    var u = state && state.unlock, st = unlockStatus();
+    if (!u || !u.t || !CFG.api || refreshing || st === 'none') return;
+    var p = payload(u);
+    if (!force && st === 'ok' && new Date(p.exp) - new Date() > 30 * 86400000) return;
+    if (!force && st === 'renamed') return; // asks first (button on the Review tab)
+    refreshing = true;
+    fetch(CFG.api + '/cam/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unlock: { t: u.t }, pid: state.propertyId, name: state.property.name, address: state.property.address }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        refreshing = false;
+        if (j.unlock) { state.unlock = j.unlock; changed(); render(); if (force) toast('Unlock confirmed for ' + (state.property.name || 'this property') + '. Save the project file to keep it.'); }
+        else if (force) { if (btn) btn.disabled = false; toast(j.error || 'Could not confirm the unlock. Email support@k4nza.com.'); }
+      }).catch(function () { refreshing = false; if (force) { if (btn) btn.disabled = false; toast('Could not reach the server. Try again.'); } });
   }
   function activate(btn) {
     var lic = licenses()[0];
     if (!lic || !CFG.api) return;
     btn.disabled = true; btn.textContent = 'Unlocking...';
-    fetch(CFG.api + '/cam/activate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: lic.token, pid: state.propertyId, name: state.property.name }) })
+    fetch(CFG.api + '/cam/activate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: lic.token, pid: state.propertyId, name: state.property.name, address: state.property.address }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j.unlock) { state.unlock = j.unlock; changed(); render(); toast('Clean statements are unlocked for ' + (state.property.name || 'this property') + '. Save the project file to keep it.'); }
@@ -225,7 +273,10 @@
         '<td class="r">' + money(t.nextMonthlyEstimate) + '/mo</td>' +
         '<td><button type="button" class="btn line sm" data-act="print-one" data-i="' + i + '">Statement</button></td></tr>';
     }).join('');
+    var ust = unlockStatus();
     var gate = u ? '<p class="okline">Clean statements unlocked for this property.</p>'
+      : ust === 'renamed' ? '<div class="unlock"><p>You changed this property\'s name or address since it was unlocked. Confirm the change to keep clean statements (each property can be renamed twice).</p><button type="button" class="btn" data-act="reconfirm">Confirm the new name</button></div>'
+      : ust === 'expired' ? '<div class="unlock"><p>This unlock needs a quick online check. If your plan is active it renews right away.</p><button type="button" class="btn" data-act="reconfirm">Check my plan</button></div>'
       : lic ? '<div class="unlock"><p>Your ' + esc(lic.planName || 'paid') + ' plan is on this browser. Use one of your properties for this file:</p><button type="button" class="btn" data-act="activate">Unlock this property</button></div>'
         : '<div class="unlock"><p><b>Statements print with a "Preview" watermark on the free version.</b> Unlock clean statements, exports and next year\'s roll-forward from $99 a year per property.</p><a class="btn" href="/cam/#pricing">See plans</a></div>';
     return warn + '<div class="tscroll"><table class="sum"><thead><tr><th>Tenant</th><th class="r">Share</th><th class="r">Total for year</th><th class="r">Estimates paid</th><th class="r">Balance</th><th class="r">Next year estimate</th><th></th></tr></thead><tbody>' + rows + '</tbody>' +
@@ -416,6 +467,7 @@
       'print-owner': function () { printOwner(); return true; },
       'csv': function () { csvOut(); return true; },
       'activate': function () { activate(b); return true; },
+      'reconfirm': function () { b.disabled = true; maybeRefresh(true, b); return true; },
       'roll': function () {
         if (!unlocked()) { toast('Starting next year from this file is part of the paid plan.'); return true; }
         if (dirty && !confirmSoft('Save this year\'s file first? Press Cancel to go back and save, or OK to continue.')) return true;
