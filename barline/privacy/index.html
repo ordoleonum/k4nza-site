@@ -22,15 +22,17 @@
 <h2>What Barline stores</h2>
 <ul>
 <li><b>A Shopify session</b> (your shop domain, an access token and the granted scopes) in our database on Cloudflare D1, so the app can sign in. It is deleted when you uninstall or when Shopify sends a shop redact request.</li>
-<li><b>Your Barline settings</b> (SKU pattern, next numbers and free-plan usage) in an app-owned metafield inside your own store. Shopify removes it when you uninstall.</li>
+<li><b>Your Barline settings</b> (SKU pattern and next numbers) in an app-owned metafield inside your own store. Shopify removes it when you uninstall.</li>
+<li><b>A record of each save</b> (variant IDs and the old and new SKU and barcode) for 90 days, so you can undo it. It is stored on Cloudflare D1 and deleted when Shopify sends the shop redact request after you uninstall.</li>
+<li><b>A count of free-plan variants used</b>, stored against a one-way hash of your shop domain, not the domain itself. It is kept after uninstall so the free allowance can't be reset by reinstalling. It contains no product, customer or order data.</li>
 <li>Barline does not collect, store or process customer or order data.</li>
 </ul>
 <h2>Where processing happens</h2>
-<p>Product reads and writes run in your browser inside Shopify admin. Our server (Cloudflare Workers, United States) only handles sign-in, plan checks and Shopify webhooks.</p>
+<p>Product reads run in your browser inside Shopify admin. Saves and undos go through our server (Cloudflare Workers, United States), which also handles sign-in, plan checks and Shopify webhooks.</p>
 <h2>Sharing</h2>
 <p>We don't sell or share your data. Billing is handled by Shopify. Cloudflare hosts the app as our processor.</p>
-<h2>Undo files</h2>
-<p>Undo CSV files download to your own computer. We never receive them.</p>
+<h2>CSV copies</h2>
+<p>The CSV copy of old values downloads to your own computer. We never receive it.</p>
 <h2>Your rights</h2>
 <p>Email <a href="mailto:support@k4nza.com">support@k4nza.com</a> to ask what we hold or to have it deleted. We respond to Shopify's mandatory privacy webhooks (customers/data_request, customers/redact and shop/redact).</p>
 </article>
