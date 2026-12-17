@@ -1,0 +1,82 @@
+/* K4NZA CAM Reconciler. Colors pass WCAG AA on white (accent text uses #c2410c). */
+.cam-shell{background:#fff;border:1px solid #e4e2dc;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
+.cam-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e4e2dc;background:#F3F2EE}
+.cam-bar h2{font-size:18px;margin:0}
+.cam-bar .acts{display:flex;flex-wrap:wrap;gap:6px}
+#cam-saved{font-size:13px;color:#555;width:100%}
+.cam-tabs{display:flex;gap:0;border-bottom:1px solid #e4e2dc;overflow-x:auto}
+.cam-tabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:12px 18px;font:inherit;font-weight:600;color:#444;cursor:pointer;white-space:nowrap}
+.cam-tabs button[aria-selected=true]{color:#121417;border-bottom-color:#c2410c}
+.cam-tabs button:focus-visible{outline:2px solid #c2410c;outline-offset:-2px}
+#cam-panel{padding:20px 18px 26px}
+#cam-panel h3{font-size:17px;margin:26px 0 8px}
+#cam-panel h4{font-size:15px;margin:20px 0 6px;color:#333}
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 16px}
+.f{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.f.wide{grid-column:1/-1}
+.f>span{font-weight:600;color:#222}
+.f small{color:#555;font-size:12.5px;line-height:1.4}
+#cam-app input[type=text],#cam-app input[type=number],#cam-app input[type=date],#cam-app select,#cam-app textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid #c9c6bd;border-radius:8px;background:#fff;color:#121417;width:100%;box-sizing:border-box}
+#cam-app input:focus,#cam-app select:focus,#cam-app textarea:focus{outline:2px solid #c2410c;outline-offset:0;border-color:#c2410c}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.chk label,.mini{display:flex;gap:6px;align-items:center;font-weight:400}
+.mini{font-size:13px;white-space:nowrap}
+.groups .grow,.grow{display:flex;gap:8px;align-items:center;margin:6px 0}
+.x{appearance:none;border:1px solid #c9c6bd;background:#fff;border-radius:8px;width:32px;height:32px;flex:none;font-size:18px;line-height:1;cursor:pointer;color:#444}
+.x:hover{border-color:#b42318;color:#b42318}
+.btn.sm{padding:8px 14px;font-size:14px}
+.btn.danger{color:#b42318;border-color:#b42318}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+details.tenant{border:1px solid #e4e2dc;border-radius:12px;padding:0 16px;margin:0 0 12px}
+details.tenant[open]{padding-bottom:16px}
+details.tenant summary{cursor:pointer;padding:14px 0;font-size:15px}
+.imp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.imp label.btn{cursor:pointer}
+.tscroll{overflow-x:auto}
+table.exp,table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.exp th,table.sum th{text-align:left;font-size:12.5px;color:#444;font-weight:600;padding:6px 6px;border-bottom:1px solid #e4e2dc;vertical-align:bottom}
+table.exp td,table.sum td{padding:5px 6px;border-bottom:1px solid #f0eee8;vertical-align:top}
+table.exp td:first-child{min-width:260px}
+table.exp td:nth-child(2){width:130px}
+table.exp td:nth-child(3){width:190px}
+table.exp tr.ex input[type=text]{text-decoration:line-through;color:#666}
+table.exp tfoot td,table.sum tfoot td{font-weight:600;border-top:1px solid #c9c6bd}
+.c{text-align:center}.r{text-align:right;white-space:nowrap}
+.flag{display:block;color:#9a3412;font-size:12px;margin-top:2px}
+.owe{color:#9a3412;font-weight:600}.cr{color:#166534;font-weight:600}
+.wbadge{display:inline-block;font-size:11.5px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:20px;padding:1px 8px;margin-left:4px}
+.warnbox{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.warnbox ul{margin:6px 0 0;padding-left:18px}
+.unlock{background:#F3F2EE;border-radius:10px;padding:14px 16px;margin:16px 0}
+.unlock p{margin:0 0 10px}
+.okline{color:#166534;font-weight:600}
+.help{margin-top:18px;font-size:14px}.help summary{cursor:pointer;font-weight:600}
+#cam-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#121417;color:#fff;padding:12px 18px;border-radius:10px;max-width:min(92vw,620px);font-size:14px;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+#cam-print{display:none}
+/* statements */
+.stmt{position:relative;font-size:12.5px;color:#111;padding:0;page-break-after:always;break-after:page}
+.stmt header{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}
+.stmt .to{margin:0 0 10px}
+.stmt table{width:100%;border-collapse:collapse;margin:10px 0}
+.stmt th,.stmt td{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
+.stmt th.r,.stmt td.r{text-align:right}
+.stmt tfoot td{font-weight:600}
+.stmt tr.bal td{font-size:14px;border-top:2px solid #111;border-bottom:2px solid #111}
+.stmt .est{font-size:13.5px;margin:12px 0}
+.stmt .backup h3{font-size:14px;margin:18px 0 4px}.stmt .backup h4{font-size:12.5px;margin:10px 0 2px}
+.stmt table.bk td{padding:2px 6px;font-size:11.5px}.stmt table.bk tr.t td{font-weight:600}
+.stmt .small{font-size:11px;color:#333}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:700;color:rgba(194,65,12,.16);transform:rotate(-28deg);pointer-events:none;z-index:2;white-space:nowrap}
+@media print{
+  body.cam-printing>*:not(#cam-print){display:none!important}
+  body.cam-printing #cam-print{display:block!important}
+  @page{margin:14mm}
+  .stmt:last-child{page-break-after:auto;break-after:auto}
+}
+@media (max-width:640px){#cam-panel{padding:16px 12px}.cam-bar{padding:12px}}
+table.sum th.r,table.exp th.r{text-align:right}
+.chk.col{flex-direction:column;gap:4px;margin-top:6px;max-height:260px;overflow:auto}
+.tscroll table.cmp{width:100%;border-collapse:collapse;font-size:14.5px;min-width:720px}
+table.cmp th,table.cmp td{padding:10px 10px;border-bottom:1px solid #e4e2dc;text-align:left;vertical-align:top}
+table.cmp th{font-size:13.5px}
+table.cmp th:nth-child(2),table.cmp td:nth-child(2){background:#fff7ed}

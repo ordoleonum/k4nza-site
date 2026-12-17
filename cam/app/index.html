@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAM Reconciler | K4NZA</title>
+<meta name="description" content="Run a CAM/NNN year-end reconciliation and print tenant statements.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/img/k4nza-favicon.png" type="image/png">
+<link rel="stylesheet" href="/assets/site.css?v=cfffca44">
+</head><body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top"><div class="wrap"><a class="logo" href="/"><img width="508" height="160" src="/assets/img/k4nza-logo-dark.png" alt="K4NZA"></a><nav><a href="/">Home</a><a href="/tallyline/">Tallyline</a><a href="/accessibility/">Accessibility Checker</a><a href="/traceability/">Traceability</a><a href="/cam/" class=on>CAM Reconciler</a><a href="/adsb-feeder/">ADS-B Feeder</a><a href="/dna-decrypt/">DNA Decrypt</a></nav></div></header>
+<main id="main" tabindex="-1">
+<link rel="stylesheet" href="/assets/cam/cam.css?v=260da4ac">
+<section class="band" style="padding-top:28px"><div class="wrap" style="max-width:1180px">
+<p class="crumb small"><a class="textlink" href="/cam/">&larr; CAM Reconciler</a> &nbsp;&middot;&nbsp; Your data stays in this browser and in the file you save.</p>
+<div id="cam-app" class="cam-shell">
+<div class="cam-bar"><h2 id="cam-title">CAM Reconciler</h2>
+<div class="acts"><button type="button" class="btn line sm" data-act="new">New property</button><button type="button" class="btn line sm" data-act="open">Open file</button><button type="button" class="btn sm" data-act="save">Save file</button><button type="button" class="btn line sm" data-act="example">Example</button></div>
+<span id="cam-saved" role="status" aria-live="polite"></span>
+<input type="file" id="cam-open" accept=".json,application/json" hidden></div>
+<div class="cam-tabs" role="tablist"><button type="button" role="tab" data-tab="property">1. Property</button><button type="button" role="tab" data-tab="tenants">2. Tenants and leases</button><button type="button" role="tab" data-tab="expenses">3. Expenses</button><button type="button" role="tab" data-tab="review">4. Review and statements</button></div>
+<div id="cam-panel" role="tabpanel"><noscript>This tool needs JavaScript.</noscript></div>
+</div>
+</div></section>
+<div id="cam-print"></div>
+<div id="cam-toast" role="status" aria-live="polite" hidden></div>
+<script>window.CAM_CONFIG={"api": "https://k4nza-a11y.eric-e4f.workers.dev"};</script>
+<script src="/assets/cam/engine.js?v=260da4ac"></script><script src="/assets/cam/csv.js?v=260da4ac"></script><script src="/assets/cam/example.js?v=260da4ac"></script><script src="/assets/cam/app.js?v=260da4ac"></script>
+
+</main>
+<footer><div class="wrap"><span>&copy; 2026 Hill Family Ventures LLC</span><span><a href="/cam/privacy/">CAM Reconciler privacy</a> &nbsp;&middot;&nbsp; <a href="/cam/terms/">CAM Reconciler terms</a> &nbsp;&middot;&nbsp; <a href="/privacy/">Site privacy</a> &nbsp;&middot;&nbsp; <a href="mailto:support@k4nza.com">support@k4nza.com</a></span></div></footer>
+</body></html>
