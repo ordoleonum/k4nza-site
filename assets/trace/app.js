@@ -14,7 +14,25 @@
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function food(id) { return D.FOODS.filter(function (f) { return f.id === id; })[0]; }
   function ownLoc() { return S.locs.filter(function (l) { return l.own; })[0]; }
-  function isPro() { return !!(S.pro && S.pro.until && S.pro.until > Date.now()); }
+  // Pro is on only while a token signed by our server (ECDSA P-256) checks out for this Pro key, this device and an unexpired date.
+  var PRO_OK = false;
+  function isPro() { return PRO_OK && !!(S.pro && S.pro.until > Date.now()); }
+  function deviceId() { var d = localStorage.getItem("k4trace.dev"); if (!d || !/^[a-z0-9]{16,64}$/.test(d)) { d = (uid() + uid() + uid()).replace(/[^a-z0-9]/g, "").slice(0, 32); localStorage.setItem("k4trace.dev", d); } return d; }
+  function b64uBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function checkToken() {
+    PRO_OK = false;
+    if (!S.pro || !S.pro.token || !CFG.proKey || !window.crypto || !crypto.subtle) return Promise.resolve(false);
+    var parts = String(S.pro.token).split(".");
+    if (parts.length !== 2) return Promise.resolve(false);
+    return crypto.subtle.importKey("jwk", CFG.proKey, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+      .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, b64uBytes(parts[1]), new TextEncoder().encode(parts[0])); })
+      .then(function (ok) {
+        if (!ok) return false;
+        var p = JSON.parse(new TextDecoder().decode(b64uBytes(parts[0])));
+        if (p.p !== "trace" || p.s !== S.pro.sid || p.d !== deviceId() || !(p.e > Date.now())) return false;
+        S.pro.until = p.e; PRO_OK = true; return true;
+      }).catch(function () { return false; });
+  }
   function events() { return D.eventsFor(S.setup.roles, S.setup.extra); }
 
   // ---------- lot codes ----------
@@ -433,7 +451,7 @@
   VIEWS.settings = function () {
     var pro = isPro(), st = S.setup;
     return (st.done ? nav("#settings") : "") + '<div class="k4t-card"><h2>Plan and billing</h2>' +
-      (pro ? '<p class="k4t-ok"><b>Pro is active</b> on this device' + (S.pro.until ? " (checked " + new Date(S.pro.checked || Date.now()).toLocaleDateString() + ")" : "") + '.</p><p class="small">Your Pro key: <span class="mono">' + esc(S.pro.sid) + '</span>. Use it to turn on Pro in another browser.</p>' + (CFG.portal ? '<p><a class="textlink" href="' + esc(CFG.portal) + '">Manage or cancel your subscription</a></p>' : "")
+      (pro ? '<p class="k4t-ok"><b>Pro is active</b> on this device (checked ' + new Date(S.pro.checked || Date.now()).toLocaleDateString() + ').</p><p class="small">Your Pro key: <span class="mono">' + esc(S.pro.sid) + '</span>. It works on up to 3 devices; keep it private.</p>' + (CFG.portal ? '<p><a class="textlink" href="' + esc(CFG.portal) + '">Manage or cancel your subscription</a></p>' : "")
         : '<p>You\'re on the <b>Free</b> plan: every feature for one FTL food. <b>Pro</b> covers every food you handle.</p><div class="k4t-actions">' + payBtn(CFG.proMonthly, "Pro, $24/month") + payBtn(CFG.proYearly, "Pro, $240/year", "line") + "</div>") +
       '<form class="k4t-row" id="prokey"><label class="grow">Have a Pro key?<input id="pk" class="mono" placeholder="cs_live_..."></label><button class="btn line">Turn on Pro</button></form>' +
       (CFG.setup ? '<p class="small">Want us to set it up for you? <a class="textlink" href="' + esc(CFG.setup) + '">Setup done for you, $99</a>: we fill in your plan, products, locations and lot codes from a short form.</p>' : "") + "</div>" +
@@ -449,7 +467,7 @@
       '<h3 class="k4t-sub">Products</h3><ul class="k4t-plain">' + S.prods.map(function (p) { return "<li>" + esc(prodName(p.id)) + ' <span class="muted small">(' + esc((food(p.food) || {}).name || "") + ")</span></li>"; }).join("") + '</ul><button type="button" class="btn line sm" data-act="addprod">Add product</button><p class="muted small">Changing a location or product later doesn\'t change past records; each record keeps the details as they were when it was saved.</p>';
   }
   VIEWS.settings.after = function () {
-    var r = $("#restore"); if (r) r.addEventListener("change", function () { var f = r.files[0]; if (!f) return; f.text().then(function (txt) { var o; try { o = JSON.parse(txt); } catch (e) {} if (!o || o.v !== 1 || !o.events) { toast("That isn't a Traceability Log backup file.", true); return; } if (S.events.length && !window.confirm("Replace the " + S.events.length + " records in this browser with the " + o.events.length + " records in the file?")) return; var keepPro = S.pro; S = o; if (!S.pro && keepPro) S.pro = keepPro; save(); toast("Backup opened: " + o.events.length + " records."); go("#home"); }); });
+    var r = $("#restore"); if (r) r.addEventListener("change", function () { var f = r.files[0]; if (!f) return; f.text().then(function (txt) { var o; try { o = JSON.parse(txt); } catch (e) {} if (!o || o.v !== 1 || !o.events) { toast("That isn't a Traceability Log backup file.", true); return; } if (S.events.length && !window.confirm("Replace the " + S.events.length + " records in this browser with the " + o.events.length + " records in the file?")) return; var keepPro = S.pro; S = o; S.pro = keepPro || null; save(); checkToken(); toast("Backup opened: " + o.events.length + " records."); go("#home"); }); });
     var pk = $("#prokey"); if (pk) pk.addEventListener("submit", function (e) { e.preventDefault(); var v = $("#pk").value.trim(); if (v) verify(v, true); });
   };
 
@@ -489,11 +507,16 @@
   // ---------- Pro license ----------
   function verify(sid, loud) {
     if (!CFG.api) { if (loud) toast("Pro checks aren't switched on yet. Email support@k4nza.com.", true); return; }
-    fetch(CFG.api.replace(/\/$/, "") + "/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session_id: sid, product: "trace" }) })
+    fetch(CFG.api.replace(/\/$/, "") + "/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ session_id: sid, product: "trace", device: deviceId() }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
-        if (x.ok && x.j.kind === "trace" && x.j.active) { S.pro = { sid: sid, until: x.j.expires || Date.now() + 14 * 864e5, checked: Date.now() }; save(); if (loud) toast("Pro is on. Thank you!"); render(); }
-        else { if (S.pro && S.pro.sid === sid && x.ok) { S.pro.until = 0; save(); } if (loud) toast(x.j.error || "That Pro key isn't active.", true); render(); }
+        if (x.ok && x.j.kind === "trace" && x.j.active && x.j.token) {
+          S.pro = { sid: sid, token: x.j.token, until: x.j.expires, checked: Date.now() }; save();
+          checkToken().then(function (ok) { if (loud) toast(ok ? "Pro is on. Thank you!" : "Couldn't confirm Pro on this device. Email support@k4nza.com.", !ok); render(); });
+        } else {
+          if (S.pro && S.pro.sid === sid && (x.ok || x.j.error)) { S.pro.token = ""; S.pro.until = 0; PRO_OK = false; save(); }
+          if (loud) toast(x.j.error || "That Pro key isn't active.", true); render();
+        }
       }).catch(function () { if (loud) toast("Couldn't reach the Pro check. Try again when you're online.", true); });
   }
 
@@ -512,7 +535,7 @@
     else if (a === "labels") { var codes = $$('input[name=lbl]:checked').map(function (x) { return x.value; }); if (!codes.length) { toast("Tick the lots to label first.", true); return; } printHtml(labelHtml(codes, $("#lblsize").value, Math.max(1, Math.min(100, +$("#lblcopies").value || 1))), "lbl"); }
     else if (a === "label1") printHtml(labelHtml([b.getAttribute("data-code")], "4x6", 1), "lbl");
     else if (a === "xlsx" || a === "csv") doExport(a);
-    else if (a === "backup") { S.backupAt = Date.now(); save(); U.download(new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }), "traceability-backup-" + today() + ".k4trace"); toast("Backup saved to your downloads. Keep a copy somewhere else too."); render(); }
+    else if (a === "backup") { S.backupAt = Date.now(); save(); U.download(new Blob([JSON.stringify(Object.assign({}, S, { pro: null }), null, 1)], { type: "application/json" }), "traceability-backup-" + today() + ".k4trace"); toast("Backup saved to your downloads. Keep a copy somewhere else too."); render(); }
     else if (a === "resetup") { S.setup.done = false; W.step = 0; save(); go("#setup"); }
     else if (a === "wipe") { if (window.confirm("Erase every record in this browser? Save a backup first if you need one.")) { localStorage.removeItem(KEY); S = blank(); W.step = 0; go("#setup"); } }
     else if (a === "rmfield") { S.fields = S.fields.filter(function (f) { return f.id !== b.getAttribute("data-id"); }); save(); render(); }
@@ -545,7 +568,7 @@
     S = load();
     var q = new URLSearchParams(location.search), sid = q.get("session_id");
     if (sid) { history.replaceState(null, "", location.pathname + location.hash); verify(sid, true); }
-    else if (S.pro && S.pro.sid && S.pro.until < Date.now() + 3 * 864e5) verify(S.pro.sid, false);
+    else if (S.pro && S.pro.sid) checkToken().then(function (ok) { if (!ok || S.pro.until < Date.now() + 3 * 864e5) verify(S.pro.sid, false); else render(); });
     document.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
     window.addEventListener("hashchange", function () { dataLists(); render(); });
