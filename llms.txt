@@ -1,0 +1,45 @@
+# K4NZA
+
+> Small, focused software tools for small businesses, side hustles and hobbyists, made by Hill Family Ventures LLC. Support: support@k4nza.com
+
+## Tools
+- [Tallyline](https://www.k4nza.com/tallyline/): Square sales and profit in Google Sheets™
+- [Barline](https://www.k4nza.com/barline/): Shopify SKU and barcode generator
+- [WarrantMe: Warranty registration for Shopify](https://www.k4nza.com/warranty/): Warranty and product registration with order checks and claims
+- [Title II Accessibility Checker](https://www.k4nza.com/accessibility/): ADA website scans for public agencies
+- [FSMA 204 Traceability Log](https://www.k4nza.com/traceability/): Food traceability records for small farms
+- [CAM Reconciler](https://www.k4nza.com/cam/): CAM and NNN year-end reconciliations
+- [ADS-B Feeder](https://www.k4nza.com/adsb-feeder/): Raspberry Pi flight tracking station
+- [DNA Decrypt](https://www.k4nza.com/dna-decrypt/): Offline raw DNA report
+
+## Services
+- [Custom tools](https://www.k4nza.com/custom-tools/): custom Google Sheets add-ons, Apps Script automations, Square integrations and small web apps, fixed quote first
+
+## Guides
+- https://www.k4nza.com/accessibility/agencies/
+- https://www.k4nza.com/accessibility/title-ii-checklist/
+- https://www.k4nza.com/accessibility/title-ii-deadline/
+- https://www.k4nza.com/accessibility/special-districts/
+- https://www.k4nza.com/accessibility/small-towns-counties/
+- https://www.k4nza.com/accessibility/school-districts/
+- https://www.k4nza.com/accessibility/title-ii-exceptions/
+- https://www.k4nza.com/accessibility/fire-districts/
+- https://www.k4nza.com/accessibility/water-districts/
+- https://www.k4nza.com/accessibility/library-districts/
+- https://www.k4nza.com/custom-tools/google-sheets-automation/
+- https://www.k4nza.com/custom-tools/square-integrations/
+- https://www.k4nza.com/custom-tools/spreadsheet-to-app/
+- https://www.k4nza.com/adsb-feeder/raspberry-pi-ads-b-receiver/
+- https://www.k4nza.com/dna-decrypt/download-raw-dna-data/
+- https://www.k4nza.com/traceability/fsma-204-exemptions/
+- https://www.k4nza.com/traceability/lot-codes/
+- https://www.k4nza.com/traceability/sortable-spreadsheet/
+- https://www.k4nza.com/cam/how-to-do-a-cam-reconciliation/
+- https://www.k4nza.com/cam/base-year-vs-expense-stop/
+- https://www.k4nza.com/cam/gross-up/
+- https://www.k4nza.com/cam/cumulative-vs-non-cumulative-cap/
+- https://www.k4nza.com/cam/reconciliation-letter/
+- https://www.k4nza.com/cam/reconciliation-deadline/
+- https://www.k4nza.com/cam/cap-calculator/
+- https://www.k4nza.com/cam/gross-up-calculator/
+- https://www.k4nza.com/warranty/switch-from-profitfire/
