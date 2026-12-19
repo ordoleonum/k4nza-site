@@ -34,6 +34,8 @@
 - https://www.k4nza.com/traceability/fsma-204-exemptions/
 - https://www.k4nza.com/traceability/lot-codes/
 - https://www.k4nza.com/traceability/sortable-spreadsheet/
+- https://www.k4nza.com/traceability/food-traceability-list/
+- https://www.k4nza.com/traceability/key-data-elements/
 - https://www.k4nza.com/cam/how-to-do-a-cam-reconciliation/
 - https://www.k4nza.com/cam/base-year-vs-expense-stop/
 - https://www.k4nza.com/cam/gross-up/
@@ -42,4 +44,11 @@
 - https://www.k4nza.com/cam/reconciliation-deadline/
 - https://www.k4nza.com/cam/cap-calculator/
 - https://www.k4nza.com/cam/gross-up-calculator/
+- https://www.k4nza.com/cam/nnn-reconciliation/
 - https://www.k4nza.com/warranty/switch-from-profitfire/
+- https://www.k4nza.com/tallyline/export-square-sales-to-google-sheets/
+- https://www.k4nza.com/tallyline/square-profit-tracker/
+- https://www.k4nza.com/tallyline/track-square-fees/
+- https://www.k4nza.com/barline/how-to-create-sku-numbers/
+- https://www.k4nza.com/barline/add-barcodes-to-shopify-products/
+- https://www.k4nza.com/warranty/product-registration-form/
