@@ -17,6 +17,10 @@
   // Pro is on only while a token signed by our server (ECDSA P-256) checks out for this Pro key, this device and an unexpired date.
   var PRO_OK = false;
   function isPro() { return PRO_OK && !!(S.pro && S.pro.until > Date.now()); }
+  var FREE_FOODS = 2;
+  var UPG = ' <a class="textlink" href="#settings">Upgrade to Pro</a>';
+  function ownLocs() { return S.locs.filter(function (l) { return l.own; }); }
+  function logoHtml() { return isPro() && S.logo && /^data:image\/(png|jpeg);base64,/.test(S.logo) ? '<img class="k4t-logo" src="' + esc(S.logo) + '" alt="">' : ""; }
   function deviceId() { var d = localStorage.getItem("k4trace.dev"); if (!d || !/^[a-z0-9]{16,64}$/.test(d)) { d = (uid() + uid() + uid()).replace(/[^a-z0-9]/g, "").slice(0, 32); localStorage.setItem("k4trace.dev", d); } return d; }
   function b64uBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function checkToken() {
@@ -355,12 +359,14 @@
     d.querySelector("form").addEventListener("submit", function (e) {
       if (e.submitter && e.submitter.value === "cancel") { onDone(null); return; }
       var rec;
-      if (kind === "loc") { rec = readLoc("nl"); if (!rec.name || !rec.street) { e.preventDefault(); d.querySelector("#d-err").textContent = "Add at least a name and an address or coordinates."; return; } rec.id = uid(); rec.own = !!d.querySelector('input[name=nl_own]:checked'); S.locs.push(rec); }
+      if (kind === "loc") { rec = readLoc("nl"); if (!rec.name || !rec.street) { e.preventDefault(); d.querySelector("#d-err").textContent = "Add at least a name and an address or coordinates."; return; } rec.id = uid(); rec.own = !!d.querySelector('input[name=nl_own]:checked');
+        if (rec.own && !isPro() && ownLocs().length >= 1) { e.preventDefault(); d.querySelector("#d-err").innerHTML = "The free plan covers one location of your own (" + esc(ownLocs()[0].name) + "). Buyers and suppliers are unlimited." + UPG + " to add more of your own sites."; return; }
+        S.locs.push(rec); }
       else {
         rec = { id: uid() }; ["name", "brand", "commodity", "variety", "size", "style", "food"].forEach(function (k) { rec[k] = d.querySelector("#np_" + k).value.trim(); });
         if (!rec.name || !rec.food) { e.preventDefault(); d.querySelector("#d-err").textContent = "Add a product name and pick its FTL food."; return; }
         var used = {}; S.prods.forEach(function (p) { used[p.food] = 1; });
-        if (!isPro() && !used[rec.food] && Object.keys(used).length >= 1) { e.preventDefault(); d.querySelector("#d-err").innerHTML = 'The free plan covers one FTL food (' + esc(food(Object.keys(used)[0]).name) + '). <a class="textlink" href="#settings">Upgrade to Pro</a> for every food.'; return; }
+        if (!isPro() && !used[rec.food] && Object.keys(used).length >= FREE_FOODS) { e.preventDefault(); d.querySelector("#d-err").innerHTML = 'The free plan covers two FTL foods (' + Object.keys(used).map(function (f) { return esc(food(f).name); }).join(" and ") + ').' + UPG + ' for every food.'; return; }
         S.prods.push(rec);
       }
       save(); onDone(rec);
@@ -391,7 +397,7 @@
     return nav("#lots") + '<div class="k4t-card"><h2>Lot <span class="mono">' + esc(code) + '</span></h2><div class="k4t-bar">' + U.code128(code, 46) + "</div>" +
       (linked.length ? '<p>Linked lots (made from, or made into): ' + linked.map(function (c) { return '<a class="textlink mono" href="#lot/' + encodeURIComponent(c) + '">' + esc(c) + "</a>"; }).join(", ") + "</p>" : "") +
       (evs.length ? evTable(evs) : '<p class="muted">No records for this lot code.</p>') +
-      '<div class="k4t-actions"><a class="btn" href="#export/' + encodeURIComponent(code) + '">Export this lot for FDA</a><button type="button" class="btn line" data-act="label1" data-code="' + esc(code) + '">Print a label</button></div></div>';
+      '<div class="k4t-actions"><a class="btn" href="#export/' + encodeURIComponent(code) + '">Export this lot for FDA</a><button type="button" class="btn line" data-act="label1" data-code="' + esc(code) + '">Print a label</button><button type="button" class="btn line" data-act="recall" data-code="' + esc(code) + '">Recall report' + (isPro() ? "" : " (Pro)") + '</button></div></div>';
   };
 
   // ----- Export -----
@@ -432,7 +438,7 @@
     var roles = st.roles.map(function (r) { return (D.ROLES.filter(function (x) { return x.id === r; })[0] || {}).name; }).join(", ");
     var ex = D.exemption(Object.assign({ foods: st.foods, roles: st.roles }, st.answers));
     var ex1 = nextLot(today());
-    return '<h1 class="k4t-doc-h">Food Traceability Plan</h1><p><b>' + esc(me.name) + "</b><br>" + esc([me.street, me.city, me.state, me.zip].filter(Boolean).join(", ")) + "<br>" + esc(me.phone || "") + "</p>" +
+    return logoHtml() + '<h1 class="k4t-doc-h">Food Traceability Plan</h1><p><b>' + esc(me.name) + "</b><br>" + esc([me.street, me.city, me.state, me.zip].filter(Boolean).join(", ")) + "<br>" + esc(me.phone || "") + "</p>" +
       "<p>Prepared " + esc(today()) + " under 21 CFR 1.1315 (FSMA Section 204). Version in effect until replaced; keep for 2 years after it is replaced.</p>" +
       "<h3>1. Point of contact</h3><p>" + esc(c.name || "________") + ", " + esc(c.phone || "________") + (c.email ? ", " + esc(c.email) : "") + ". This person answers questions about this plan and our traceability records.</p>" +
       "<h3>2. What we do and which foods are covered</h3><p>Business type: " + esc(roles || "—") + ".</p><p>Foods on the Food Traceability List that we handle:</p><ul>" + (st.foods.length ? st.foods.map(function (f) { return "<li>" + esc(food(f).name) + "</li>"; }).join("") : "<li>None</li>") + "</ul>" +
@@ -452,9 +458,10 @@
     var pro = isPro(), st = S.setup;
     return (st.done ? nav("#settings") : "") + '<div class="k4t-card"><h2>Plan and billing</h2>' +
       (pro ? '<p class="k4t-ok"><b>Pro is active</b> on this device (checked ' + new Date(S.pro.checked || Date.now()).toLocaleDateString() + ').</p><p class="small">Your Pro key: <span class="mono">' + esc(S.pro.sid) + '</span>. It works on up to 3 devices; keep it private.</p>' + (CFG.portal ? '<p><a class="textlink" href="' + esc(CFG.portal) + '">Manage or cancel your subscription</a></p>' : "")
-        : '<p>You\'re on the <b>Free</b> plan: every feature for one FTL food. <b>Pro</b> covers every food you handle.</p><div class="k4t-actions">' + payBtn(CFG.proMonthly, "Pro, $24/month") + payBtn(CFG.proYearly, "Pro, $240/year", "line") + "</div>") +
+        : '<p>You\'re on the <b>Free</b> plan: every feature for up to two FTL foods, at one location of your own. <b>Pro</b> adds every food, more locations, recall reports, your logo on labels and records, and priority support.</p><div class="k4t-actions">' + payBtn(CFG.proMonthly, "Pro, $24/month") + payBtn(CFG.proYearly, "Pro, $240/year", "line") + "</div>") +
       '<form class="k4t-row" id="prokey"><label class="grow">Have a Pro key?<input id="pk" class="mono" placeholder="cs_live_..."></label><button class="btn line">Turn on Pro</button></form>' +
       (CFG.setup ? '<p class="small">Want us to set it up for you? <a class="textlink" href="' + esc(CFG.setup) + '">Setup done for you, $99</a>: we fill in your plan, products, locations and lot codes from a short form.</p>' : "") + "</div>" +
+      '<div class="k4t-card"><h2>Your logo on records</h2>' + (isPro() ? '<p class="muted small">Shown on labels, shipping records, your traceability plan and recall reports. PNG or JPEG.</p>' + (S.logo ? '<p>' + logoHtml() + '</p>' : "") + '<div class="k4t-actions"><label class="btn line filebtn">' + (S.logo ? "Change logo" : "Add your logo") + '<input type="file" id="logofile" accept="image/png,image/jpeg"></label>' + (S.logo ? '<button type="button" class="btn line" data-act="rmlogo">Remove logo</button>' : "") + "</div>" : '<p class="muted small">Pro puts your logo on labels, shipping records, your plan and recall reports.' + UPG + ".</p>") + "</div>" +
       '<div class="k4t-card"><h2>Backup and devices</h2><p class="muted">Records are stored in this browser only. Nothing is uploaded. Save a backup file at least weekly, and keep a copy somewhere else (a USB drive, Google Drive or email to yourself). To move to another device, save a backup here and open it there.</p>' +
       '<p class="small">' + S.events.length + " records, " + S.prods.length + " products, " + S.locs.length + " locations. Last backup: " + (S.backupAt ? new Date(S.backupAt).toLocaleString() : "never") + '.</p><div class="k4t-actions"><button type="button" class="btn" data-act="backup">Save backup file</button><label class="btn line filebtn">Open a backup file<input type="file" id="restore" accept=".k4trace,.json,application/json"></label></div></div>' +
       (st.done ? '<div class="k4t-card"><h2>Setup</h2><p>Business: ' + esc((ownLoc() || {}).name || "") + ". Roles: " + esc(st.roles.join(", ")) + ". Foods: " + st.foods.length + '.</p><div class="k4t-actions"><button type="button" class="btn line" data-act="resetup">Run setup again</button></div></div>' +
@@ -468,6 +475,7 @@
   }
   VIEWS.settings.after = function () {
     var r = $("#restore"); if (r) r.addEventListener("change", function () { var f = r.files[0]; if (!f) return; f.text().then(function (txt) { var o; try { o = JSON.parse(txt); } catch (e) {} if (!o || o.v !== 1 || !o.events) { toast("That isn't a Traceability Log backup file.", true); return; } if (S.events.length && !window.confirm("Replace the " + S.events.length + " records in this browser with the " + o.events.length + " records in the file?")) return; var keepPro = S.pro; S = o; S.pro = keepPro || null; save(); checkToken(); toast("Backup opened: " + o.events.length + " records."); go("#home"); }); });
+    var lf = $("#logofile"); if (lf) lf.addEventListener("change", function () { var f = lf.files[0]; if (!f) return; if (!/^image\/(png|jpeg)$/.test(f.type)) { toast("Use a PNG or JPEG image.", true); return; } var fr = new FileReader(); fr.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 480 / im.width, 160 / im.height), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var url = c.toDataURL("image/png"); if (url.length > 200000) url = c.toDataURL("image/jpeg", 0.85); S.logo = url; save(); toast("Logo saved."); render(); }; im.onerror = function () { toast("Couldn't read that image.", true); }; im.src = fr.result; }; fr.readAsDataURL(f); });
     var pk = $("#prokey"); if (pk) pk.addEventListener("submit", function (e) { e.preventDefault(); var v = $("#pk").value.trim(); if (v) verify(v, true); });
   };
 
@@ -495,12 +503,31 @@
       D.EVENTS[e.type].fields.forEach(function (f) { var k = f[0]; if (f[1] === "loc") rows.push([shortLabel(f[2]), L(k)]); else if (f[1] === "prod") rows.push([f[2], P(k)]); else if (f[1] === "ref") rows.push(["Reference document", esc((v.ref || {}).type + " " + (v.ref || {}).no)]); else if (f[1] === "inputs") rows.push(["Food used", (v.inputs || []).map(function (i, n) { return esc(i.tlc + ": " + (s.inputs[n] || [])[0] + ", " + i.qty + " " + i.uom); }).join("<br>")]); else if (v[k]) rows.push([f[2], esc(v[k])]); });
     }
     var title = { ship: "Shipping record: traceability information", harvest: "Harvest record for the next recipient", cool: "Cooling record for the next recipient" }[e.type] || t.label + " record";
-    return '<div class="k4t-rec"><div class="k4t-rec-h"><div><b>' + esc(me.name) + "</b><br>" + esc([me.street, me.city, me.state, me.zip].filter(Boolean).join(", ")) + "<br>" + esc(me.phone || "") + "</div>" + (v.tlc ? '<div class="k4t-bar">' + U.code128(v.tlc, 40) + "</div>" : "") + "</div><h1>" + esc(title) + '</h1><table class="k4t-t">' + rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
+    return '<div class="k4t-rec"><div class="k4t-rec-h"><div>' + logoHtml() + '<b>' + esc(me.name) + "</b><br>" + esc([me.street, me.city, me.state, me.zip].filter(Boolean).join(", ")) + "<br>" + esc(me.phone || "") + "</div>" + (v.tlc ? '<div class="k4t-bar">' + U.code128(v.tlc, 40) + "</div>" : "") + "</div><h1>" + esc(title) + '</h1><table class="k4t-t">' + rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + "</th><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       (v.ref ? '<p class="small">Our reference: ' + esc(v.ref.type + " " + v.ref.no) + "</p>" : "") + '<p class="small">Food traceability record under ' + esc(e.type === "ship" ? "21 CFR 1.1340(b)" : t.cite) + ". Please keep with your records.</p></div>";
+  }
+  function recallHtml(code) {
+    var me = ownLoc() || {}, rel = related(code), evs = S.events.filter(function (e) { return rel.ev[e.id]; }).sort(function (a, b) { return a.v.date < b.v.date ? -1 : 1; });
+    function sn(e) { return e.s || snap(e).s; }
+    function who(a) { a = a || []; return a[0] ? "<b>" + esc(a[0]) + "</b><br>" + esc([a[2], a[3], a[4], a[5]].filter(Boolean).join(", ")) : "—"; }
+    function ph(a) { return esc((a || [])[1] || ""); }
+    function pn(e) { return esc(e.v.prod ? prodName(e.v.prod) || ((sn(e).prod || [])[0] || "") : (e.v.commodity || "")); }
+    function ref(e) { return e.v.ref ? esc((e.v.ref.type || "") + " " + (e.v.ref.no || "")) : ""; }
+    function table(head, rows) { return rows.length ? '<table class="k4t-t"><thead><tr>' + head.map(function (x) { return '<th scope="col">' + x + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr><td>" + r.join("</td><td>") + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="muted">None recorded.</p>'; }
+    var ships = evs.filter(function (e) { return e.type === "ship"; }), ins = evs.filter(function (e) { return e.type === "recv" || e.type === "recvx"; });
+    var tot = {}; ships.forEach(function (e) { var u = e.v.uom || ""; tot[u] = (tot[u] || 0) + (+e.v.qty || 0); });
+    var linked = Object.keys(rel.codes).filter(function (c) { return c !== code; });
+    return '<div class="k4t-rec"><div class="k4t-rec-h"><div>' + logoHtml() + "<b>" + esc(me.name || "") + "</b><br>" + esc([me.street, me.city, me.state, me.zip].filter(Boolean).join(", ")) + "<br>" + esc(me.phone || "") + '</div><div class="k4t-bar">' + U.code128(code, 40) + "</div></div>" +
+      '<h1>Recall report: lot <span class="mono">' + esc(code) + "</span></h1><p>Prepared " + esc(new Date().toLocaleString()) + ". " + (linked.length ? "Includes linked lots: " + linked.map(esc).join(", ") + "." : "No linked lots.") + "</p>" +
+      "<h3>1. Who received it (contact these customers first)</h3>" + table(["Ship date", "Customer", "Phone", "Lot", "Product", "Quantity", "Reference"], ships.map(function (e) { return [esc(e.v.date), who(sn(e).recipient), ph(sn(e).recipient), '<span class="mono">' + esc(e.v.tlc) + "</span>", pn(e), esc(e.v.qty + " " + (e.v.uom || "")), ref(e)]; })) +
+      (ships.length ? "<p>Total shipped: " + Object.keys(tot).map(function (u) { return esc(Math.round(tot[u] * 100) / 100 + " " + u); }).join(", ") + ".</p>" : "") +
+      "<h3>2. Where it came from</h3>" + table(["Date received", "Supplier", "Phone", "Lot", "Product", "Quantity", "Reference"], ins.map(function (e) { return [esc(e.v.date), who(sn(e).prev), ph(sn(e).prev), '<span class="mono">' + esc(e.v.tlc) + "</span>", pn(e), esc(e.v.qty + " " + (e.v.uom || "")), ref(e)]; })) +
+      "<h3>3. Every record for these lots</h3>" + table(["Date", "Event", "Lot", "Product", "Quantity"], evs.map(function (e) { return [esc(e.v.date), esc(D.EVENTS[e.type].label), '<span class="mono">' + esc(e.v.tlc || (e.v.inputs || []).map(function (i) { return i.tlc; }).join(", ")) + "</span>", pn(e), esc((e.v.qty || "") + " " + (e.v.uom || ""))]; })) +
+      '<p class="small">Use this report to reach buyers fast in a recall or a practice drill. If FDA asks, send the sortable spreadsheet from the FDA export tab within 24 hours.</p></div>';
   }
   function labelHtml(codes, size, copies) {
     var me = ownLoc() || {}, all = lots(), out = [];
-    codes.forEach(function (c) { var l = all.filter(function (x) { return x.code === c; })[0] || { code: c }; var p = byId(S.prods, l.prod) || {}; for (var i = 0; i < copies; i++) out.push('<div class="k4t-lbl"><div class="p">' + esc(p.name || "") + (p.size ? " &middot; " + esc(p.size) : "") + '</div><div class="k4t-bar">' + U.code128(c, 50) + '</div><div class="c mono">' + esc(c) + '</div><div class="m">Packed ' + esc(l.date || "") + " &middot; " + esc(me.name || "") + ", " + esc([me.city, me.state].filter(Boolean).join(", ")) + "</div></div>"); });
+    codes.forEach(function (c) { var l = all.filter(function (x) { return x.code === c; })[0] || { code: c }; var p = byId(S.prods, l.prod) || {}; for (var i = 0; i < copies; i++) out.push('<div class="k4t-lbl">' + (logoHtml() ? logoHtml().replace('class="k4t-logo"', 'class="k4t-logo sm"') : "") + '<div class="p">'  + esc(p.name || "") + (p.size ? " &middot; " + esc(p.size) : "") + '</div><div class="k4t-bar">' + U.code128(c, 50) + '</div><div class="c mono">' + esc(c) + '</div><div class="m">Packed ' + esc(l.date || "") + " &middot; " + esc(me.name || "") + ", " + esc([me.city, me.state].filter(Boolean).join(", ")) + "</div></div>"); });
     return '<div class="k4t-lbls s' + size + '">' + out.join("") + "</div>";
   }
 
@@ -533,6 +560,8 @@
     else if (a === "print") { var ev2 = byId(S.events, b.getAttribute("data-id")); if (ev2) printHtml(recordHtml(ev2), "rec"); }
     else if (a === "printplan") printHtml('<div class="k4t-doc">' + planHtml() + "</div>", "rec");
     else if (a === "labels") { var codes = $$('input[name=lbl]:checked').map(function (x) { return x.value; }); if (!codes.length) { toast("Tick the lots to label first.", true); return; } printHtml(labelHtml(codes, $("#lblsize").value, Math.max(1, Math.min(100, +$("#lblcopies").value || 1))), "lbl"); }
+    else if (a === "recall") { if (!isPro()) { toast("Recall reports are part of Pro. Upgrade in Settings.", true); return; } printHtml(recallHtml(b.getAttribute("data-code")), "rec"); }
+    else if (a === "rmlogo") { S.logo = null; save(); render(); }
     else if (a === "label1") printHtml(labelHtml([b.getAttribute("data-code")], "4x6", 1), "lbl");
     else if (a === "xlsx" || a === "csv") doExport(a);
     else if (a === "backup") { S.backupAt = Date.now(); save(); U.download(new Blob([JSON.stringify(Object.assign({}, S, { pro: null }), null, 1)], { type: "application/json" }), "traceability-backup-" + today() + ".k4trace"); toast("Backup saved to your downloads. Keep a copy somewhere else too."); render(); }

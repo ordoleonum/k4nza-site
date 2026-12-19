@@ -131,3 +131,7 @@ label .k4t-row input{margin-top:0!important}
 @page lbl4x6{size:4in 6in;margin:0}
 @page lbl5163{size:letter;margin:0}
 @page{margin:.5in}
+
+.k4t-logo{display:block;max-width:220px;max-height:64px;margin:0 0 8px;object-fit:contain}
+.k4t-lbl .k4t-logo.sm{max-height:.4in;max-width:1.6in;margin:0 0 2px}
+#k4t-print .k4t-t .mono{white-space:nowrap}
