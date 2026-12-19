@@ -96,6 +96,14 @@
     return 'ok';
   }
   function unlocked() { return unlockStatus() === 'ok'; }
+  // Free version: watermarked statements for buildings with up to FREE_MAX tenants (the example always prints).
+  var FREE_MAX = 3;
+  function freeOk() { return unlocked() || (state && (state.propertyId === 'example-maple-crossing' || state.tenants.length <= FREE_MAX)); }
+  function freeBlocked() {
+    if (freeOk()) return false;
+    toast('The free version prints statements for buildings with up to ' + FREE_MAX + ' tenants. This one has ' + state.tenants.length + '. Unlock it from $99 a year to print.', 9000);
+    return true;
+  }
   // Renew the unlock online when it is within 30 days of expiry, expired, or the property was renamed.
   function maybeRefresh(force, btn) {
     var u = state && state.unlock, st = unlockStatus();
@@ -278,7 +286,8 @@
       : ust === 'renamed' ? '<div class="unlock"><p>You changed this property\'s name or address since it was unlocked. Confirm the change to keep clean statements (each property can be renamed twice).</p><button type="button" class="btn" data-act="reconfirm">Confirm the new name</button></div>'
       : ust === 'expired' ? '<div class="unlock"><p>This unlock needs a quick online check. If your plan is active it renews right away.</p><button type="button" class="btn" data-act="reconfirm">Check my plan</button></div>'
       : lic ? '<div class="unlock"><p>Your ' + esc(lic.planName || 'paid') + ' plan is on this browser. Use one of your properties for this file:</p><button type="button" class="btn" data-act="activate">Unlock this property</button></div>'
-        : '<div class="unlock"><p><b>Statements print with a "Preview" watermark on the free version.</b> Unlock clean statements, exports and next year\'s roll-forward from $99 a year per property.</p><a class="btn" href="/cam/#pricing">See plans</a></div>';
+        : freeOk() ? '<div class="unlock"><p><b>The free version prints statements with a "Preview" watermark, for buildings with up to ' + FREE_MAX + ' tenants.</b> Unlock clean statements, exports and next year\'s roll-forward from $99 a year per property.</p><a class="btn" href="/cam/#pricing">See plans</a></div>'
+        : '<div class="unlock"><p><b>This building has ' + state.tenants.length + ' tenants. The free version prints statements for up to ' + FREE_MAX + '.</b> All the numbers above are still yours to check. Unlock printing, exports and next year\'s roll-forward from $99 a year per property.</p><a class="btn" href="/cam/#pricing">See plans</a></div>';
     return warn + '<div class="tscroll"><table class="sum"><thead><tr><th>Tenant</th><th class="r">Share</th><th class="r">Total for year</th><th class="r">Estimates paid</th><th class="r">Balance</th><th class="r">Next year estimate</th><th></th></tr></thead><tbody>' + rows + '</tbody>' +
       '<tfoot><tr><td>Building</td><td class="r">' + pct(res.totals.shareSum) + '</td><td class="r">' + money(res.totals.billed) + '</td><td class="r">' + money(res.totals.paid) + '</td><td class="r">' + money(res.totals.balance) + '</td><td colspan="2"></td></tr></tfoot></table></div>' +
       '<p class="muted small">Expenses included: ' + money(res.totals.expenses) + '. Billed to tenants: ' + money(res.totals.billed) + ' (' + pct(res.totals.recoveryPct, 1) + ' recovered, including admin fees).</p>' +
@@ -342,11 +351,13 @@
     setTimeout(function () { window.print(); }, 50);
   }
   function printTenants(idx) {
+    if (freeBlocked()) return;
     var res = E.reconcile(state), wm = !unlocked();
     var list = idx == null ? res.tenants : [res.tenants[idx]];
     printOut(list.map(function (t) { return statementHtml(t, res, wm); }).join(''));
   }
   function printOwner() {
+    if (freeBlocked()) return;
     var res = E.reconcile(state), wm = !unlocked();
     printOut('<section class="stmt">' + (wm ? '<div class="wm">PREVIEW · k4nza.com/cam</div>' : '') + '<h2>' + esc(state.property.name) + ': ' + res.year + ' reconciliation summary</h2>' +
       '<table class="st"><thead><tr><th>Tenant</th><th class="r">Share</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Balance</th><th class="r">New estimate/mo</th></tr></thead><tbody>' +
